@@ -24,6 +24,7 @@ import java.util.UUID;
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
     private static SqliteReels instance;
+    private static SQLiteDatabase lastSetAside;
     private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged", NEWEST_FIRST = "saved_at DESC, id DESC";
     private final Context app;
     private volatile Runnable changed = () -> {};
@@ -36,7 +37,10 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private SqliteReels(Context c) { super(c, FILE, null, 4, db -> setAside(c, db)); app = c; }
 
     /** Android would delete a damaged database. This keeps it, out of Android's own backups, and the app goes on with a new one. */
-    private static void setAside(Context c, SQLiteDatabase db) {
+    static synchronized void setAside(Context c, SQLiteDatabase db) {
+        // Two threads can find the same damage. By the time the second one comes, a new database may be in its place.
+        if (db == lastSetAside && !db.isOpen()) return;
+        lastSetAside = db;
         if (db.isOpen()) db.close(); // while it is being opened, Android goes on with this same object
         File kept = new File(c.getNoBackupFilesDir(), FILE + ".damaged-" + System.currentTimeMillis());
         for (String part : new String[]{"", "-journal", "-wal", "-shm"}) new File(db.getPath() + part).renameTo(new File(kept + part));
