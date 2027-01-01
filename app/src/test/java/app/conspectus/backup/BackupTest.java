@@ -67,7 +67,7 @@ public class BackupTest {
         assertEquals("the good backup stays", 2, reelsInFile());
         assertTrue("and Settings says that it is out of date", Backup.failed(app));
         assertTrue(store.damaged());
-        String[] kept = new File(database.getParentFile().getParentFile(), "no_backup").list((d, n) -> n.startsWith("reels.db.damaged") && !n.contains("-journal") && !n.contains("-wal"));
+        String[] kept = new File(database.getParentFile().getParentFile(), "no_backup").list((d, n) -> n.startsWith("reels.db.damaged") && !n.contains("-journal") && !n.contains("-wal") && !n.contains("-shm"));
         assertEquals(1, kept.length);
 
         assertEquals(2, Backup.restore(app, Uri.fromFile(file)));
