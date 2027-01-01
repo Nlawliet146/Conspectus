@@ -296,11 +296,6 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         db.execSQL("UPDATE reels SET grp=?, edited_at=? WHERE grp=?", new Object[]{to, System.currentTimeMillis(), from});
     }
 
-    /** Only removes a group that the user made and that has no reels. */
-    public void removeGroup(String name) {
-        getWritableDatabase().execSQL("DELETE FROM groups WHERE name=? AND NOT EXISTS(SELECT 1 FROM reels WHERE grp=?)", new Object[]{name, name});
-    }
-
     @Override public Map<String, Map<String, Integer>> learned() {
         Map<String, Map<String, Integer>> out = new HashMap<String, Map<String, Integer>>();
         Cursor c = getReadableDatabase().rawQuery("SELECT word, grp, votes FROM learned", null);

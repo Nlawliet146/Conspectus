@@ -44,10 +44,11 @@ final class ReelCards extends BaseAdapter {
         ((TextView) v.findViewById(R.id.name)).setText(r.name);
         TextView group = v.findViewById(R.id.group);
         group.setTextColor(tint);
-        set(group, inGroup ? "" : r.group);
         boolean reading = r.waiting() && r.group.equals(Groups.UNSORTED);
-        ((TextView) v.findViewById(R.id.date)).setText(reading ? activity.getString(R.string.looking)
-            : DateUtils.formatDateTime(activity, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
+        set(group, inGroup || reading ? "" : r.group);
+        boolean roomForDate = !(r.check && Ui.largeText(activity));
+        set(v.findViewById(R.id.date), reading ? activity.getString(R.string.looking)
+            : roomForDate ? DateUtils.formatDateTime(activity, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH) : "");
         set(v.findViewById(R.id.tags), inGroup && !r.tags.isEmpty() ? "#" + r.tags.replace(" ", " #") : "");
         v.findViewById(R.id.check).setVisibility(r.check ? View.VISIBLE : View.GONE);
         v.findViewById(R.id.open).setOnClickListener(b -> open(r));

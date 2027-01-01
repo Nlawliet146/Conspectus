@@ -25,7 +25,7 @@ import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Sorter;
 import app.conspectus.ui.FlowLayout;
 import app.conspectus.ui.GroupColors;
-import app.conspectus.ui.NewGroupDialog;
+import app.conspectus.ui.GroupNameDialog;
 import app.conspectus.ui.Ui;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -154,7 +154,7 @@ public final class SaveActivity extends Activity {
             box.addView(chip);
         }
         TextView add = Ui.chip(this, "+ " + getString(R.string.new_group), getColor(R.color.ink), getColor(R.color.surface), getColor(R.color.line));
-        add.setOnClickListener(v -> NewGroupDialog.show(this, this::addGroup));
+        add.setOnClickListener(v -> GroupNameDialog.add(this, this::addGroup));
         box.addView(add);
     }
 

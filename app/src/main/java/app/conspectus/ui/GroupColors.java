@@ -21,6 +21,17 @@ public final class GroupColors {
     public static Drawable row(Context c, String group) { return new FadingFill(fill(c, group), c.getColor(R.color.bg), ROW_ANGLE, Ui.dp(c, ROW_RADIUS)); }
     public static Drawable tile(Context c, String group) { return new FadingFill(fill(c, group), c.getColor(R.color.bg), TILE_ANGLE, Ui.dp(c, TILE_RADIUS)); }
 
+    /** A renamed group keeps its colour. One that became part of another group gets that group's colour. */
+    public static void renamed(Context c, String from, String to) {
+        if (from.equals(to)) return;
+        SharedPreferences given = given(c);
+        int place = given.contains(to) ? given.getInt(to, 0) : place(c, from);
+        given.edit().remove(from).putInt(to, place).apply();
+    }
+    public static void deleted(Context c, String group) { given(c).edit().remove(group).apply(); }
+
+    private static SharedPreferences given(Context c) { return c.getSharedPreferences(FILE, Context.MODE_PRIVATE); }
+
     private static int color(Context c, int list, String group) {
         TypedArray colors = c.getResources().obtainTypedArray(list);
         try { return colors.getColor(place(c, group), 0); } finally { colors.recycle(); }
@@ -31,7 +42,7 @@ public final class GroupColors {
         List<String> names = Arrays.asList(c.getResources().getStringArray(R.array.group_names));
         int unsorted = names.size() - 1;
         if (group.equals(names.get(unsorted))) return unsorted;
-        SharedPreferences given = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        SharedPreferences given = given(c);
         int place = given.getInt(group, -1);
         if (place >= 0 && place < unsorted) return place;
         int liked = names.indexOf(group);

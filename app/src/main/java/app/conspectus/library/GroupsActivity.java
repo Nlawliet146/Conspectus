@@ -13,7 +13,7 @@ import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.GroupSummary;
 import app.conspectus.reels.SqliteReels;
-import app.conspectus.ui.NewGroupDialog;
+import app.conspectus.ui.GroupNameDialog;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
 import java.util.ArrayList;
@@ -61,13 +61,13 @@ public final class GroupsActivity extends Activity {
         @Override public long getItemId(int i) { return i; }
         @Override public View getView(int i, View v, ViewGroup parent) {
             if (v == null) {
-                v = getLayoutInflater().inflate(R.layout.tile, parent, false);
+                v = GroupTiles.inflate(GroupsActivity.this, parent);
                 float scale = Math.max(1, getResources().getConfiguration().fontScale);
                 v.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(Ui.dp(GroupsActivity.this, TILE_HEIGHT_DP) * scale)));
             }
             if (i < groups.size()) { GroupTiles.show(GroupsActivity.this, v, groups.get(i), false); return v; }
             GroupTiles.showPlain(v, R.drawable.new_tile, "+ " + getString(R.string.new_group), "");
-            v.setOnClickListener(b -> NewGroupDialog.show(GroupsActivity.this, GroupsActivity.this::addGroup));
+            v.setOnClickListener(b -> GroupNameDialog.add(GroupsActivity.this, GroupsActivity.this::addGroup));
             return v;
         }
     }

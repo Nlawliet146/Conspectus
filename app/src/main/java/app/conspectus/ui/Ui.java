@@ -13,12 +13,15 @@ import android.view.WindowInsets;
 import android.widget.TextView;
 
 public final class Ui {
+    private static final float LARGE_TEXT = 1.5f;
     private Ui() {}
     /** Used until the app or the user finds something better. */
     public static String defaultName(Context c) {
         return c.getString(R.string.default_name, DateUtils.formatDateTime(c, System.currentTimeMillis(),
             DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_NO_YEAR));
     }
+    /** Text so large that things side by side no longer fit. */
+    public static boolean largeText(Context c) { return c.getResources().getConfiguration().fontScale >= LARGE_TEXT; }
     public static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     /** What every screen shares: the background, the Back button if it has one, and room for the system bars. */
@@ -59,7 +62,7 @@ public final class Ui {
         t.setBackground(shape);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(c, 44));
-        t.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+        t.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
         t.setFocusable(true);
         return t;
     }

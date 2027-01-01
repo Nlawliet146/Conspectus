@@ -69,13 +69,15 @@
     <string name="check_and_latest">%1$s · %2$s</string>
     <string name="to_check">%1$d to check</string>
     <string name="needs_group">Needs a group</string>
-    <string name="all_sorted">All sorted</string>
     <string name="no_reels">No reels yet</string>
-    <string name="more"><big><big>...</big></big></string>
+    <string name="more"><big>...</big></string>
     <plurals name="more_groups"><item quantity="one">%1$d more group</item><item quantity="other">%1$d more groups</item></plurals>
     <plurals name="reels"><item quantity="one">%1$d reel</item><item quantity="other">%1$d reels</item></plurals>
     <string name="group_empty_body">Tap Edit on a reel and choose this group, and it will show up here.</string>
-    <string name="remove_group">Remove this group</string>
+    <string name="edit_group">Edit group</string>
+    <string name="rename">Rename</string>
+    <string name="delete_group_ask">Delete the group %1$s?</string>
+    <string name="delete_group_body">Its reels are kept and go back to To sort.</string>
     <string name="ok">OK</string>
     <string name="limit_body">Your new reels are still saved. Your phone sorts them for now, which can be less accurate.</string>
     <string name="unavailable_title">Gemini is unavailable for now</string>
