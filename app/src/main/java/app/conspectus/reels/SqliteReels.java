@@ -39,7 +39,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return instance;
     }
 
-    private SqliteReels(Context c) { super(c, FILE, null, 5, db -> setAside(c, db)); app = c; }
+    private SqliteReels(Context c) { super(c, FILE, null, 6, db -> setAside(c, db)); app = c; }
 
     /** Android would delete a damaged database. This keeps it, out of Android's own backups, and the app goes on with a new one. */
     static synchronized void setAside(Context c, SQLiteDatabase db) {
@@ -58,7 +58,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     public void damageSettled() { prefs(app).edit().remove(DAMAGED).apply(); }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0, code TEXT)");
+        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0, code TEXT, summary TEXT NOT NULL DEFAULT '')");
         createCodeIndex(db);
         db.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
         createGroups(db);
@@ -79,6 +79,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         }
         if (from < 3) db.execSQL("ALTER TABLE reels ADD COLUMN edited_at INTEGER NOT NULL DEFAULT 0");
         if (from < 4) createRenamed(db);
+        if (from < 6) db.execSQL("ALTER TABLE reels ADD COLUMN summary TEXT NOT NULL DEFAULT ''"); // before the next step, which reads whole reels
         if (from < 5) joinDuplicates(db);
     }
     @Override public void onOpen(SQLiteDatabase db) {
@@ -103,6 +104,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private static Reel join(SQLiteDatabase db, Reel a, Reel b, List<String[]> unused) {
         Reel keep = Duplicates.join(a, b), gone = keep == a ? b : a;
         db.delete("reels", "id=?", new String[]{"" + gone.id});
+        if (!keep.summary.isEmpty()) db.execSQL("UPDATE reels SET summary=? WHERE id=?", new Object[]{keep.summary, keep.id});
         unused.add(new String[]{Objects.equals(gone.video, keep.video) ? null : gone.video, Objects.equals(gone.picture, keep.picture) ? null : gone.picture});
         return keep;
     }
@@ -171,6 +173,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         try {
             for (int i = 0; i < s.reels.size(); i++) {
                 Reel saved = s.reels.get(i), mine = byUrl(saved.url);
+                if (mine != null && mine.summary.isEmpty() && !saved.summary.isEmpty()) writeSummary(db, mine, saved.summary); // whichever edit is newer
                 if (mine == null) added++;
                 else if (fromBackup.contains(mine.id)) { // older backups can hold a reel twice
                     saved.id = mine.id;
@@ -230,9 +233,29 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     /** Tells nobody, because a change must only be announced once it is final. */
     private void write(Reel r) {
         if (r.savedAt == 0) r.savedAt = System.currentTimeMillis();
-        if (r.id == 0) r.id = getWritableDatabase().insertOrThrow("reels", null, row(r));
-        else update(getWritableDatabase(), r);
+        ContentValues v = row(r);
+        SQLiteDatabase db = getWritableDatabase();
+        if (r.id == 0) {
+            v.put("summary", r.summary);
+            r.id = db.insertOrThrow("reels", null, v);
+        } else {
+            // The summary is not part of row(), as it can arrive while the user edits. With another link it is about another reel.
+            db.execSQL("UPDATE reels SET summary='' WHERE id=? AND code IS NOT ?", new Object[]{r.id, v.getAsString("code")});
+            db.update("reels", v, "id=?", new String[]{"" + r.id});
+        }
         if (r.linkUnknown() && !r.waiting()) linkLeftOpen();
+    }
+
+    /** @return false when the reel was deleted or got another link meanwhile, and nothing was kept */
+    public boolean setSummary(Reel r, String summary) {
+        boolean kept = writeSummary(getWritableDatabase(), r, summary);
+        if (kept) changed.run();
+        return kept;
+    }
+    private static boolean writeSummary(SQLiteDatabase db, Reel r, String summary) {
+        ContentValues v = new ContentValues();
+        v.put("summary", summary);
+        return db.update("reels", v, "id=? AND code=?", new String[]{"" + r.id, ReelLink.identity(r.url)}) > 0;
     }
     private static void update(SQLiteDatabase db, Reel r) { db.update("reels", row(r), "id=?", new String[]{"" + r.id}); }
     /** Nothing else will ask about this reel any more. */
@@ -324,7 +347,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         if (group != null) { w.append(" AND grp=?"); args.add(group); }
         for (String t : (search == null ? "" : search.trim()).split("\\s+")) {
             if (t.isEmpty()) continue;
-            w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note || ' ' || cover_text) LIKE ? ESCAPE '\\'");
+            w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note || ' ' || cover_text || ' ' || summary) LIKE ? ESCAPE '\\'");
             args.add("%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
         List<ListedReel> out = new ArrayList<ListedReel>();
@@ -343,13 +366,13 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private List<Reel> query(String where, String[] args) { return query(getReadableDatabase(), where, args); }
     private static List<Reel> query(SQLiteDatabase db, String where, String[] args) {
         List<Reel> out = new ArrayList<Reel>();
-        Cursor c = db.query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later", "edited_at"}, where, args, null, null, NEWEST_FIRST);
+        Cursor c = db.query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later", "edited_at", "summary"}, where, args, null, null, NEWEST_FIRST);
         try {
             while (c.moveToNext()) {
                 Reel r = new Reel();
                 r.id = c.getLong(0); r.url = c.getString(1); r.video = c.getString(2); r.name = c.getString(3);
                 r.group = c.getString(4); r.note = c.getString(5); r.savedAt = c.getLong(6); r.tags = c.getString(7); r.tries = c.getInt(8);
-                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0; r.askAiLater = c.getInt(12) != 0; r.editedAt = c.getLong(13);
+                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0; r.askAiLater = c.getInt(12) != 0; r.editedAt = c.getLong(13); r.summary = c.getString(14);
                 out.add(r);
             }
         } finally { c.close(); }

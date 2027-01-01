@@ -4,5 +4,5 @@ package app.conspectus.instagram;
 public final class ReelClues {
     static final ReelClues NONE = new ReelClues("", "");
     public final String caption, coverUrl;
-    ReelClues(String caption, String coverUrl) { this.caption = caption; this.coverUrl = coverUrl; }
+    public ReelClues(String caption, String coverUrl) { this.caption = caption; this.coverUrl = coverUrl; }
 }

@@ -19,6 +19,7 @@ final class Duplicates {
         // Two captions of one reel say the same, but what the user wrote must stay.
         else if (gone.editedAt != 0 && !keep.note.contains(gone.note)) keep.note = cut(keep.note + "\n" + gone.note);
         if (keep.coverText.isEmpty()) keep.coverText = gone.coverText;
+        if (keep.summary.isEmpty()) keep.summary = gone.summary;
         if (keep.picture == null) keep.picture = gone.picture;
         if (keep.video == null) keep.video = gone.video;
         keep.savedAt = Math.min(keep.savedAt, gone.savedAt);

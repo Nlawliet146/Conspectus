@@ -79,10 +79,10 @@ public final class LookupJob extends JobService {
         start(c);
     }
 
-    private void tryAiAgainLater() {
-        long now = System.currentTimeMillis(), ends = settings.limitEndsAt();
+    static void tryAiAgainLater(Context c) {
+        long now = System.currentTimeMillis(), ends = new AiSettings(c).limitEndsAt();
         long wait = ends == 0 ? SOON_MS : Math.min(LATER_MS, ends - now + MARGIN_MS);
-        getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB_TRY_AI_AGAIN, new ComponentName(this, LookupJob.class))
+        c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB_TRY_AI_AGAIN, new ComponentName(c, LookupJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(wait).build());
     }
 
@@ -261,7 +261,7 @@ public final class LookupJob extends JobService {
         settings.failed(e.reason);
         if (e.reason == AnalystException.Reason.KEY_REFUSED || e.reason == AnalystException.Reason.LIMIT_REACHED) ai = null; // no point in asking again in this run
         if (e.reason == AnalystException.Reason.KEY_REFUSED) return;
-        tryAiAgainLater();
+        tryAiAgainLater(this);
         // One notification per limit, not per reel. On screen, the open list shows the warning itself.
         if (e.reason == AnalystException.Reason.LIMIT_REACHED && !alreadyLimited && !ConspectusApp.onScreen())
             LimitNotice.post(this, getPackageManager().getLaunchIntentForPackage(getPackageName()));

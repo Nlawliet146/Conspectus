@@ -39,6 +39,48 @@ public class SqliteReelsTest {
         assertTrue(store.find(null, "fight momos").isEmpty());
     }
 
+    @Test public void olderLibrariesGetRoomForSummaries() {
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.create(null)) {
+            db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, name TEXT NOT NULL)"); // as far as it matters here
+            db.execSQL("INSERT INTO reels VALUES(1,'Momos')");
+            store.onUpgrade(db, 4, 5);
+            assertEquals("Momos", android.database.DatabaseUtils.stringForQuery(db, "SELECT name || summary FROM reels", null));
+        }
+    }
+    @Test public void aSummaryIsKeptUntilTheLinkChanges() {
+        Reel r = reel("a", "Food", "Momos"); // still without a summary in memory, like an open screen
+        store.setSummary(r, "Steamed dumplings in Delhi.");
+        r.name = "Best momos";
+        store.saveAndLearn(r, Collections.singleton("momos"));
+        assertEquals("Steamed dumplings in Delhi.", store.byId(r.id).summary);
+        assertEquals(1, store.find(null, "dumplings").size());
+        r.url = "https://www.instagram.com/reel/b/";
+        store.saveAndLearn(r, Collections.singleton("momos"));
+        assertEquals("", store.byId(r.id).summary);
+    }
+    @Test public void aLateSummaryIsNotPutOnAnotherReel() {
+        Reel asked = reel("a", "Food", "Momos"), now = store.byId(asked.id);
+        now.url = "https://www.instagram.com/reel/b/";
+        store.saveAndLearn(now, Collections.singleton("momos"));
+        store.setSummary(asked, "Old reel.");
+        assertEquals("", store.byId(asked.id).summary);
+    }
+    @Test public void restoringFillsInSummariesButReplacesNone() {
+        Reel a = reel("a", "Food", "Momos"), b = reel("b", "Food", "Cake");
+        store.setSummary(b, "Mine.");
+        Saved s = new Saved();
+        for (String code : new String[]{"a", "b", "c"}) {
+            Reel r = new Reel();
+            r.url = "https://www.instagram.com/reel/" + code + "/"; r.group = "Food"; r.name = "x"; r.summary = "From backup.";
+            s.reels.add(r);
+        }
+        store.restore(s, new HashMap<>());
+        assertEquals("From backup.", store.byId(a.id).summary);
+        assertEquals("Mine.", store.byId(b.id).summary);
+        assertEquals(3, store.find(null, "").size());
+        assertEquals(2, store.find(null, "from backup").size());
+    }
+
     @Test public void startsWithoutGroups() { assertTrue(store.groups().isEmpty()); }
 
     @Test public void renamingCarriesEverythingOver() {
