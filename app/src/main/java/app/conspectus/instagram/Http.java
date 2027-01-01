@@ -15,7 +15,9 @@ public final class Http {
 
     /** The body, or null when there is nothing at the address. Any other refusal is an error to retry later. */
     public static InputStream open(String url) throws IOException {
-        final HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        URL address = new URL(url); // it can come from a page, so it may be anything
+        if (!"https".equals(address.getProtocol())) throw new IOException("not an https address");
+        final HttpURLConnection c = (HttpURLConnection) address.openConnection();
         c.setRequestProperty("User-Agent", USER_AGENT);
         c.setRequestProperty("Accept-Language", "en");
         c.setConnectTimeout(TIMEOUT_MS);

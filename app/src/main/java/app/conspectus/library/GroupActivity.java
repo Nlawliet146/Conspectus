@@ -1,0 +1,90 @@
+package app.conspectus.library;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+import app.conspectus.R;
+import app.conspectus.lookup.LookupJob;
+import app.conspectus.reels.Reel;
+import app.conspectus.reels.SqliteReels;
+import app.conspectus.sorting.Groups;
+import app.conspectus.ui.GroupColors;
+import app.conspectus.ui.GroupNameDialog;
+import app.conspectus.ui.TextChange;
+import app.conspectus.ui.Ui;
+import java.util.List;
+
+/** The reels of one group. */
+public final class GroupActivity extends Activity {
+    static final String GROUP = "group";
+    private final ReelCards cards = new ReelCards(this, true);
+    private SqliteReels store;
+    private String group;
+    private EditText search;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.group);
+        Ui.prepare(this);
+        store = SqliteReels.get(this);
+        group = getIntent().getStringExtra(GROUP);
+        search = findViewById(R.id.search);
+        search.addTextChangedListener(new TextChange(this::refresh));
+        ((ListView) findViewById(R.id.list)).setAdapter(cards);
+        showEdit();
+    }
+
+    @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
+    @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
+
+    private void refresh() {
+        String words = search.getText().toString().trim();
+        List<Reel> reels = store.find(group, words);
+        cards.show(reels);
+        boolean nothing = reels.isEmpty(), searching = !words.isEmpty();
+        // The title counts the whole group, not the search results.
+        if (!searching) showTitle(reels.size());
+        findViewById(R.id.empty).setVisibility(nothing ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.emptyTitle)).setText(searching ? R.string.none_title : R.string.no_reels);
+        ((TextView) findViewById(R.id.emptyBody)).setText(searching ? R.string.none_body : R.string.group_empty_body);
+    }
+
+    private void showTitle(int count) {
+        search.setHint(getString(R.string.search_in, group));
+        ((TextView) findViewById(R.id.title)).setText(group);
+        TextView number = findViewById(R.id.titleCount);
+        number.setText(String.valueOf(count));
+        number.setTextColor(GroupColors.tint(this, group));
+        number.setVisibility(View.VISIBLE);
+    }
+
+    /** To sort is the app's own, so it keeps its name. */
+    private void showEdit() {
+        if (group.equals(Groups.UNSORTED)) return;
+        TextView edit = findViewById(R.id.action);
+        edit.setText(R.string.edit);
+        edit.setContentDescription(getString(R.string.edit_group));
+        edit.setVisibility(View.VISIBLE);
+        edit.setOnClickListener(v -> GroupNameDialog.edit(this, group, this::rename, this::askDelete));
+    }
+
+    private void rename(String typed) {
+        String name = store.renameGroup(group, typed);
+        if (name == null) return;
+        GroupColors.renamed(this, group, name);
+        group = name;
+        getIntent().putExtra(GROUP, name); // for when the phone is turned
+        search.setText("");
+        refresh();
+    }
+
+    private void askDelete() {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.delete_group_ask, group)).setMessage(R.string.delete_group_body)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete, (d, w) -> { store.deleteGroup(group); GroupColors.deleted(this, group); finish(); }).show();
+    }
+}

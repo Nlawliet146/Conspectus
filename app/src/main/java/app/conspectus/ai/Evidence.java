@@ -11,7 +11,7 @@ public final class Evidence {
     final List<String> corrections;
 
     /**
-     * @param groups      the only groups the answer may use
+     * @param groups      the groups there are now; the answer may propose a new one
      * @param corrections how the user filed earlier reels, e.g. "zumba: Evening class"
      */
     public Evidence(String caption, byte[] coverJpeg, byte[] videoMp4, List<String> groups, List<String> corrections) {

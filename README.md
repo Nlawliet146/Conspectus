@@ -4,7 +4,7 @@ An Android app that files Instagram reels into groups and gives each one a short
 
 Share a reel from Instagram and tap Conspectus. Nothing to type: the app saves it, reads the caption in the
 background, and fills in the name, group and tags. A reel about going to Shimla becomes **Shimla Trip** in **Travel**.
-You can change any of it later. Tap a reel in the list to open it again.
+You can change any of it later. Tap a reel in the list to open it again. You can also paste a reel link on the home screen.
 
 ## How it works
 
@@ -15,6 +15,7 @@ You can change any of it later. Tap a reel in the list to open it again.
   Without a connected AI, the picture is not uploaded anywhere.
 - **Compare.** If both agree, the reel is filed. If they disagree, it follows the cover's words and is marked **Check**.
   If nothing helps, it waits in **To sort**. It is never put in a random group.
+- **Groups.** There are none at first. The app makes one when a reel needs it. See [the decision](docs/decisions/0005-groups-made-by-the-app.md).
 - **Your own AI, if you want.** Connect a Google Gemini key and Gemini decides instead, from the caption and cover together.
   See [the decision](docs/decisions/0003-the-users-own-ai.md).
 - Without a key, sorting uses word lists on the phone (`sorting/Groups.java`), with no account.
@@ -34,12 +35,12 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `reels` | What a saved reel is, the rules for filing it, and its database | `sorting`, `instagram` |
 | `cover` | Reads the cover picture on the phone | nothing else |
 | `ai` | Asks the AI that the user connected | nothing else |
-| `settings` | Keeps the AI key, and the screen for it | `ai` |
+| `settings` | The settings screens: dark or light, and the AI key | `ai`, `ui` |
 | `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover`, `ai`, `settings` |
 | `backup` | Saves the library to a file the user chose, and restores it | `reels`, `lookup` |
 | `capture` | Share menu and edit screen | all above |
-| `library` | List, search, opening a reel | all above |
-| `ui` | Small shared screen helpers | nothing else |
+| `library` | Home screen, groups, search, opening a reel | all above |
+| `ui` | Shared look: background, group colours, small screen helpers | nothing else |
 
 Needs Android 12 or newer.
 
@@ -51,3 +52,12 @@ A release build is signed with the key named by `CONSPECTUS_KEYSTORE` and `CONSP
 out of this repository: updates install only when signed with the same key.
 
 The cover is read with Google's ML Kit. ML Kit keeps pictures on the phone, but sends Google usage and performance figures.
+
+## Look
+
+The app follows the phone's dark or light mode unless the user picks one in Settings (`ui/Look.java`). Colours are in `res/values/colors.xml` and `res/values-night/colors.xml`;
+each group's own colour is listed in `res/values/group_colors.xml`.
+
+The home screen's anime, cat and Avengers strips are copyrighted pictures meant for personal use. Replace
+`strip_luffy`, `strip_politecat` and `strip_doomsday` in `res/drawable-nodpi` before publishing the app. The other
+strips are CC BY 2.0, credited in the app under Settings.

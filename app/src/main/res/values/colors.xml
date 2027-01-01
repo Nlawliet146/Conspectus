@@ -1,8 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#F3F5F9</color><color name="surface">#FFFFFF</color><color name="ink">#161C2D</color>
-    <color name="muted">#586079</color><color name="line">#D5DAE6</color><color name="accent">#3346C2</color>
-    <color name="on_accent">#FFFFFF</color><color name="danger">#B3261E</color>
+    <color name="bg">#F7F4EB</color>
+    <color name="surface">#FFFDF7</color>
+    <color name="line">#D9CDB9</color>
+    <color name="ink">#2B1D14</color>
+    <color name="muted">#503F32</color>
+    <color name="accent">#6F4428</color>
+    <color name="on_accent">#FFF9EE</color>
+    <color name="divider_end">#00503F32</color>
+    <color name="check">#653900</color>
+    <color name="danger">#A3261E</color>
+    <color name="texture">#206F4428</color>
+    <color name="glass">#D6F7F4EB</color>
+    <color name="glass_edge">#99FFFFFF</color>
+    <color name="shade_top">#00F7F4EB</color>
+    <color name="shade_mid">#00F7F4EB</color>
+    <color name="box_top">#E6D5A6</color>
+    <color name="box_bottom">#F1EAD3</color>
+    <color name="box_edge">#B49F82</color>
+    <!-- Each group has a fill for its tile and a tint for words on it. Both keep text readable (4.5:1). -->
+    <color name="travel_fill">#C2C4A4</color><color name="travel_tint">#3F4A2C</color>
+    <color name="food_fill">#DDB196</color><color name="food_tint">#73321A</color>
+    <color name="fitness_fill">#E3D09A</color><color name="fitness_tint">#5A4510</color>
+    <color name="style_fill">#DCC5AE</color><color name="style_tint">#5E3D24</color>
+    <color name="tech_fill">#C6C9C1</color><color name="tech_tint">#33464D</color>
+    <color name="money_fill">#D9D0A8</color><color name="money_tint">#54480F</color>
+    <color name="learning_fill">#CFC6D2</color><color name="learning_tint">#4A3A55</color>
+    <color name="home_fill">#DAB5AA</color><color name="home_tint">#6E2B33</color>
+    <color name="music_fill">#BFCDBF</color><color name="music_tint">#2C4A3D</color>
+    <color name="funny_fill">#E6C6A0</color><color name="funny_tint">#6B3A0F</color>
+    <color name="motivation_fill">#DDBDB9</color><color name="motivation_tint">#6A2F35</color>
+    <color name="to_sort_fill">#E4DCCD</color><color name="to_sort_tint">#54463A</color>
     <bool name="light_bars">true</bool>
-    <color name="icon_bg">#3346C2</color>
 </resources>

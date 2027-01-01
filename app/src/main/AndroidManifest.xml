@@ -12,6 +12,7 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:hasFragileUserData="true"
         android:dataExtractionRules="@xml/backup_new"
         android:supportsRtl="true">
         <activity android:name=".library.MainActivity" android:exported="true"
@@ -40,7 +41,13 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <activity android:name=".settings.SettingsActivity" android:exported="false" />
         <activity android:name=".settings.AiSettingsActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".library.WelcomeActivity" android:exported="false" />
+        <activity android:name=".library.GroupsActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".library.GroupActivity" android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".library.PlayerActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"

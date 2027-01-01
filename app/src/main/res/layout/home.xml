@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="52dp">
+        <TextView android:id="@+id/appName" style="@style/Tall.Title" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:letterSpacing="0.14" android:textSize="21dp" android:text="@string/app_name" tools:ignore="SpUsage"/> <!-- a logo, which keeps its size -->
+        <TextView android:id="@+id/settings" style="@style/Link" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="end"
+            android:minWidth="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/muted" android:text="@string/settings"/>
+    </FrameLayout>
+    <FrameLayout android:id="@+id/pinnedTop" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <ListView android:id="@+id/list" style="@style/CardList" android:layout_height="0dp" android:layout_weight="1"/>
+</LinearLayout>

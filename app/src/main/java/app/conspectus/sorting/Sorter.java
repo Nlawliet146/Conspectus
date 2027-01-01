@@ -1,6 +1,8 @@
 package app.conspectus.sorting;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,8 +16,8 @@ import java.util.regex.Pattern;
 
 /** Picks a group and a short name from a few words, on the phone, with word lists. */
 public final class Sorter {
-    private static final int MAX_NAME_WORDS = 5, MAX_TAGS = 6, CAPTION_WORDS = 12, CAPTION_NAME_WORDS = 4;
-    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, LEARNED_SCORE = 4, RELEARNED_SCORE = 2, MAX_LEARNED_VOTES = 3;
+    private static final int MAX_NAME_WORDS = 5, MAX_HEADLINE_WORDS = 6, MAX_OPENING_WORDS = 6, MIN_KNOWN_START = 6, MAX_TAGS = 6, CAPTION_WORDS = 12, CAPTION_NAME_WORDS = 4;
+    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, OWN_NAME_SCORE = 4, LEARNED_SCORE = 4, RELEARNED_SCORE = 2, MAX_LEARNED_VOTES = 3;
     /** People mark where a reel was filmed with this emoji. */
     private static final String PIN = "\uD83D\uDCCD";
     private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
@@ -28,23 +30,29 @@ public final class Sorter {
     }
 
     /** @param learned word -> (group -> times the user filed that word there) */
-    public static Guess guess(String text, Map<String, Map<String, Integer>> learned) {
+    public static Guess guess(String text, Map<String, Map<String, Integer>> learned, GroupNames groups) {
         List<String> words = words(text);
         Map<String, Integer> score = new HashMap<String, Integer>();
         boolean place = false;
         // Hashtags are often stuffed with popular words, so what the caption says counts for more.
         Set<String> spoken = new HashSet<String>(words(text == null ? "" : HASHTAG.matcher(text).replaceAll(" ")));
         for (String w : new HashSet<String>(words)) {
-            boolean said = spoken.contains(w);
-            if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", said ? PLACE_SCORE : HASHTAG_SCORE); }
+            boolean heard = spoken.contains(w);
+            if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", heard ? PLACE_SCORE : HASHTAG_SCORE); }
             String g = Groups.WORD_GROUP.get(w);
-            if (g != null) add(score, g, said ? GROUP_WORD_SCORE : HASHTAG_SCORE);
+            if (g != null) add(score, g, heard ? GROUP_WORD_SCORE : HASHTAG_SCORE);
             // One moved reel must not turn every "dance" reel into travel, so known words take two corrections.
             Map<String, Integer> votes = learned == null ? null : learned.get(w);
             if (votes != null) for (Map.Entry<String, Integer> v : votes.entrySet())
-                add(score, v.getKey(), (g == null ? LEARNED_SCORE : RELEARNED_SCORE) * Math.min(MAX_LEARNED_VOTES, v.getValue()));
+                add(score, known(v.getKey(), groups), (g == null ? LEARNED_SCORE : RELEARNED_SCORE) * Math.min(MAX_LEARNED_VOTES, v.getValue()));
         }
         if (place && text.contains(PIN)) add(score, "Travel", PLACE_SCORE);
+        // A group the phone has no word list for is still found when its name is mentioned.
+        Set<String> all = keys(words), said = keys(spoken);
+        for (String g : groups.own()) {
+            Set<String> name = keys(words(g));
+            if (!name.isEmpty() && all.containsAll(name)) add(score, g, said.containsAll(name) ? OWN_NAME_SCORE : HASHTAG_SCORE);
+        }
         String best = Groups.UNSORTED;
         int top = 0;
         // Sorted so that a tie always gives the same answer.
@@ -54,8 +62,39 @@ public final class Sorter {
         List<String> signals = signals(words, best);
         // A caption is long and chatty, so name it by its key words, not by how it starts.
         boolean caption = words.size() > CAPTION_WORDS && signals.size() >= 2;
-        String name = caption ? title(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size()))) : name(words, best, place);
-        return new Guess(best, name, tags(text, signals));
+        String headline = headline(text);
+        String name = !headline.isEmpty() ? headline : caption ? title(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size()))) : name(words, best, place);
+        return new Guess(best.equals(Groups.UNSORTED) ? best : groups.ofTopic(best), name, tags(text, signals));
+    }
+
+    /** Words learned for "Fashion" count together with the phone's own words for Style. */
+    private static String known(String group, GroupNames groups) { String topic = groups.topicOf(group); return topic != null ? topic : group; }
+
+    private static Set<String> keys(Collection<String> words) {
+        Set<String> out = new HashSet<String>();
+        for (String w : words) out.add(GroupNames.key(w));
+        return out;
+    }
+
+    /** The first line of a longer caption, when the writer made it short enough to be a title. Empty otherwise. */
+    private static String headline(String text) {
+        String[] lines = text == null ? new String[0] : text.trim().split("\\R+", 2);
+        if (lines.length < 2 || lines[0].indexOf('#') >= 0) return "";
+        List<String> words = words(lines[0]);
+        int telling = 0;
+        for (String w : words) if (!Groups.FILLER.contains(w)) telling++;
+        return telling >= 2 && words.size() <= MAX_HEADLINE_WORDS ? title(words) : "";
+    }
+
+    /** The opening of the words on a meme, as written: "POV: you tell your home boys that ..." gives "You tell your home boys". */
+    static String opening(String text) {
+        // The cover reader sometimes takes a round letter for a digit of another script.
+        String said = text.replaceAll("(?<=[A-Za-z])[\\p{Nd}&&[^0-9]](?=[A-Za-z])", "").replaceAll("(?<=[a-z]{3})(?=[0-9])", " ").replaceAll("\\s+", " ").trim().replaceFirst("(?i)^\\W*pov\\W*", "");
+        List<String> kept = new ArrayList<String>(Arrays.asList(said.split(" ")));
+        if (kept.size() > MAX_OPENING_WORDS) kept = kept.subList(0, MAX_OPENING_WORDS);
+        while (kept.size() > 2 && Groups.FILLER.contains(kept.get(kept.size() - 1).toLowerCase(Locale.ROOT))) kept.remove(kept.size() - 1);
+        String out = String.join(" ", kept).replaceAll("[\\s.,:;!?\"]+$", "");
+        return out.isEmpty() ? "" : out.substring(0, 1).toUpperCase(Locale.ROOT) + out.substring(1);
     }
 
     /** Places first, then words that belong to the group, in the order they appear. */
@@ -130,8 +169,9 @@ public final class Sorter {
     static List<String> words(String text) {
         List<String> out = new ArrayList<String>();
         if (text == null) return out;
-        String clean = text.replaceAll("https?://\\S+", " ").replaceAll("@[\\w.]+", " ").toLowerCase(Locale.ROOT)
+        String clean = splitHashtags(text).replaceAll("https?://\\S+", " ").replaceAll("@[\\w.]+", " ").toLowerCase(Locale.ROOT)
             .replaceAll("(?<=\\p{L})['\u2019](?=\\p{L})", "")
+            .replace("アニメ", " アニメ ").replace("漫画", " 漫画 ") // Japanese has no spaces
             .replaceAll("\\bsri lanka\\b", "srilanka").replaceAll("\\broad trip\\b", "roadtrip");
         for (String w : clean.split("[^\\p{L}\\p{M}\\p{N}]+")) {
             if (w.isEmpty()) continue;
@@ -140,6 +180,19 @@ public final class Sorter {
             out.add(w);
         }
         return out;
+    }
+
+    /** "#avengersdoomsday" says avengers. Only for hashtags, because "trainer" is no train. */
+    private static String splitHashtags(String text) {
+        Matcher m = HASHTAG.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String tag = m.group(1).toLowerCase(Locale.ROOT), start = "";
+            if (!Groups.WORD_GROUP.containsKey(tag)) for (String w : Groups.WORD_GROUP.keySet())
+                if (w.length() >= MIN_KNOWN_START && w.length() > start.length() && tag.startsWith(w)) start = w;
+            m.appendReplacement(out, Matcher.quoteReplacement("#" + (start.isEmpty() ? m.group(1) : start)));
+        }
+        return m.appendTail(out).toString();
     }
 
     /** Words worth remembering when the user corrects the group. */

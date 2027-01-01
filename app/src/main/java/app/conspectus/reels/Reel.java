@@ -4,6 +4,8 @@ import app.conspectus.sorting.Groups;
 
 /** One saved reel. */
 public final class Reel {
+    /** Longer texts are cut. A row of more than 2 MB could not be read back, and with it the whole list. */
+    public static final int MAX_TEXT = 2000, MAX_NAME = 200;
     private static final int NO_LOOKUP = -1, MAX_TRIES = 3;
 
     public long id;       // 0 until it is stored

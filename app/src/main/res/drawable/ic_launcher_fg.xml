@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Stays inside the 66dp circle that every launcher shape keeps. Gaps and the play mark are real holes, so themed icons can tint it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#8F9CF5" android:pathData="M42,30 h24 a4,4 0 0 1 4,4 v3 h-32 v-3 a4,4 0 0 1 4,-4z"/>
-<path android:fillColor="#C6CDFB" android:pathData="M37,39 h34 a4,4 0 0 1 4,4 v3 h-42 v-3 a4,4 0 0 1 4,-4z"/>
-<path android:fillColor="#FFFFFF" android:pathData="M33,48 h42 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-42 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4z"/>
-<path android:fillColor="#3346C2" android:pathData="M49,55 L62,63 L49,71z"/>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.85" android:scaleY="0.85" android:translateY="1.5">
+        <group>
+            <clip-path android:pathData="@string/logo_left_area"/>
+            <group android:pivotX="54" android:pivotY="92" android:rotation="-23"><path android:fillColor="@color/logo_left" android:pathData="@string/logo_side"/></group>
+        </group>
+        <group>
+            <clip-path android:pathData="@string/logo_right_area"/>
+            <group android:pivotX="54" android:pivotY="92" android:rotation="23"><path android:fillColor="@color/logo_right" android:pathData="@string/logo_side"/></group>
+        </group>
+        <path android:fillColor="@color/logo_middle" android:fillType="evenOdd" android:pathData="@string/logo_front"/>
+    </group>
 </vector>

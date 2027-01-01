@@ -2,6 +2,7 @@ package app.conspectus.reels;
 
 import app.conspectus.ai.Analysis;
 import app.conspectus.instagram.ReelLink;
+import app.conspectus.sorting.GroupNames;
 import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Judge;
 import app.conspectus.sorting.Sorter;
@@ -11,7 +12,6 @@ import java.util.List;
 
 /** The rules for saving a reel: from a share, from its caption, or as the user edited it. */
 public final class ReelFiler {
-    private static final int MAX_NOTE = 2000;
     private final ReelRepository reels;
 
     public ReelFiler(ReelRepository reels) { this.reels = reels; }
@@ -34,7 +34,7 @@ public final class ReelFiler {
         r.url = url;
         r.name = fallbackName;
         r.note = shorten(ReelLink.textWithoutLinks((subject == null ? "" : subject + " ") + text));
-        if (!r.note.isEmpty()) judge(r, Collections.<String>emptyList());
+        if (!r.note.isEmpty()) judgeForNow(r);
         r.wantCaption();
         reels.save(r);
         return new Shared(Outcome.SAVED, r);
@@ -47,7 +47,7 @@ public final class ReelFiler {
     public void captionRead(long id, String caption, boolean more) {
         Reel r = waiting(id);
         if (r == null) return;
-        if (!caption.isEmpty()) { r.note = shorten(caption); judge(r, Collections.<String>emptyList()); }
+        if (!caption.isEmpty()) { r.note = shorten(caption); if (more) judgeForNow(r); else judge(r, Collections.<String>emptyList()); }
         if (!more) r.noCaptionNeeded();
         reels.saveIfWaiting(r);
     }
@@ -61,8 +61,7 @@ public final class ReelFiler {
     public boolean coverRead(long id, String coverText, List<String> things, String picture, boolean aiMissed) {
         Reel r = waiting(id);
         if (r == null) return false;
-        r.coverText = shorten(coverText);
-        r.picture = picture;
+        seeCover(r, coverText, picture);
         judge(r, things);
         r.askAiLater = aiMissed && (r.check || r.group.equals(Groups.UNSORTED));
         r.noCaptionNeeded();
@@ -76,10 +75,9 @@ public final class ReelFiler {
     public boolean analysed(long id, Analysis a, String picture) {
         Reel r = waiting(id);
         if (r == null) return false;
-        r.coverText = shorten(a.coverText);
-        r.picture = picture;
-        r.group = a.group;
-        r.tags = a.tags;
+        seeCover(r, a.coverText, picture);
+        r.group = reels.groupNames().fit(a.group);
+        r.tags = shorten(a.tags);
         r.check = a.unsure;
         if (!a.title.isEmpty()) r.name = a.title;
         r.noCaptionNeeded();
@@ -91,6 +89,7 @@ public final class ReelFiler {
         Reel r = waiting(id);
         if (r == null) return;
         r.lookupFailed();
+        if (!r.waiting() && !r.note.isEmpty()) judge(r, Collections.<String>emptyList()); // the caption has to do
         reels.saveIfWaiting(r);
     }
 
@@ -100,20 +99,38 @@ public final class ReelFiler {
     }
 
     private void judge(Reel r, List<String> things) {
-        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned());
+        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned(), reels.groupNames());
         r.group = v.group;
         r.tags = v.tags;
         r.check = v.check;
         if (!v.name.isEmpty()) r.name = v.name;
     }
 
-    private static String shorten(String s) { return s.length() > MAX_NOTE ? s.substring(0, MAX_NOTE) : s; }
+    /** More clues are still to come, so this must not make a new group yet. */
+    private void judgeForNow(Reel r) {
+        GroupNames now = reels.groupNames();
+        judge(r, Collections.<String>emptyList());
+        if (!now.exists(r.group)) r.group = Groups.UNSORTED;
+    }
+
+    /** On a second look the cover may be out of reach. Then what the first look found stays. */
+    private static void seeCover(Reel r, String text, String picture) {
+        if (picture == null && text.isEmpty()) return;
+        r.coverText = shorten(text);
+        if (picture != null) r.picture = picture;
+    }
+
+    private static String shorten(String s) { return cut(s, Reel.MAX_TEXT); }
+    private static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
 
     /**
      * @param groupChosen the user picked the group, so its words are worth remembering
      * @param bare        the user filled in nothing but the link, so the caption is still wanted
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
+        r.name = cut(r.name, Reel.MAX_NAME);
+        r.tags = shorten(r.tags);
+        r.note = shorten(r.note);
         r.check = false; // the user has had a look
         r.editedAt = System.currentTimeMillis();
         r.askAiLater = false;

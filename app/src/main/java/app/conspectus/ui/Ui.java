@@ -4,6 +4,7 @@ import app.conspectus.R;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.format.DateUtils;
 import android.view.Gravity;
@@ -12,37 +13,56 @@ import android.view.WindowInsets;
 import android.widget.TextView;
 
 public final class Ui {
+    private static final float LARGE_TEXT = 1.5f;
     private Ui() {}
     /** Used until the app or the user finds something better. */
     public static String defaultName(Context c) {
         return c.getString(R.string.default_name, DateUtils.formatDateTime(c, System.currentTimeMillis(),
             DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_NO_YEAR));
     }
+    /** Text so large that things side by side no longer fit. */
+    public static boolean largeText(Context c) { return c.getResources().getConfiguration().fontScale >= LARGE_TEXT; }
     public static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
+    /** What every screen shares: the background, the Back button if it has one, and room for the system bars. */
+    public static void prepare(Activity a) {
+        View root = a.findViewById(R.id.root), back = a.findViewById(R.id.back);
+        root.setBackground(new CrissCross(a.getColor(R.color.bg), a.getColor(R.color.texture), a.getResources().getDisplayMetrics().density));
+        if (back != null) back.setOnClickListener(v -> a.finish());
+        fitSystemBars(root);
+    }
+
     /** Android 15+ draws apps behind the system bars, so keep content clear of them and the keyboard. */
-    public static void fitSystemBars(Activity a) {
+    private static void fitSystemBars(View root) {
         if (Build.VERSION.SDK_INT < 35) return;
-        a.findViewById(R.id.root).setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
-                return WindowInsets.CONSUMED;
-            }
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return WindowInsets.CONSUMED;
         });
     }
 
-    public static TextView chip(Context c, String text, boolean selected) {
-        TextView t = new TextView(c);
+    /** A chip that is filled with the accent colour when it is the chosen one. */
+    public static TextView choice(Context c, String text, boolean chosen, int textColor, int fill, int edge) {
+        int accent = c.getColor(R.color.accent);
+        TextView t = chosen ? chip(c, text, c.getColor(R.color.on_accent), accent, accent) : chip(c, text, textColor, fill, edge);
+        t.setSelected(chosen);
+        return t;
+    }
+
+    public static TextView chip(Context c, String text, int textColor, int fill, int edge) {
+        TextView t = new TextView(c, null, 0, R.style.Tall);
         t.setText(text);
         t.setTextSize(15);
-        t.setTextColor(c.getColorStateList(R.color.chip_text));
-        t.setBackgroundResource(R.drawable.chip);
+        t.setTextColor(textColor);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(c, 12));
+        shape.setStroke(dp(c, 1), edge);
+        t.setBackground(shape);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(dp(c, 48));
-        t.setPadding(dp(c, 14), 0, dp(c, 14), 0);
-        t.setSelected(selected);
-        t.setClickable(true);
+        t.setMinHeight(dp(c, 44));
+        t.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
         t.setFocusable(true);
         return t;
     }

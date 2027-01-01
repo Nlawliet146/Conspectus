@@ -9,4 +9,6 @@
 - Restoring adds to what is on the phone. For a reel on both, the one the user edited last wins. A file that is damaged or
   not ours is refused before anything changes.
 - A reel deleted on this phone comes back if an older backup is restored. Recording deletions was not worth it.
+- An automatic update never replaces the file with an empty library, or after the library was found damaged. It is tried
+  again after a failure, a restart of the phone, or a change made while it ran.
 - Android's built-in backup stays on as an extra.

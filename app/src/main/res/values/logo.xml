@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo: three reels held like cards, on a 108 unit square. The launcher and notification icons share these shapes. -->
+    <string name="logo_front" translatable="false">M45.5,29 h17 a4.5,4.5 0 0 1 4.5,4.5 v35 a4.5,4.5 0 0 1 -4.5,4.5 h-17 a4.5,4.5 0 0 1 -4.5,-4.5 v-35 a4.5,4.5 0 0 1 4.5,-4.5z M48,44.6 a1.9,1.9 0 0 1 2.87,-1.64 l10.4,6.1 a1.9,1.9 0 0 1 0,3.28 l-10.4,6.1 a1.9,1.9 0 0 1 -2.87,-1.64z</string>
+    <string name="logo_side" translatable="false">M46,32 h16 a4,4 0 0 1 4,4 v32 a4,4 0 0 1 -4,4 h-16 a4,4 0 0 1 -4,-4 v-32 a4,4 0 0 1 4,-4z</string>
+    <!-- Where a side card may show, so a clear gap follows the front card's outline. -->
+    <string name="logo_left_area" translatable="false">M0,0 H54 V27 H45.5 a6.5,6.5 0 0 0 -6.5,6.5 v35 a6.5,6.5 0 0 0 6.5,6.5 H54 V108 H0z</string>
+    <string name="logo_right_area" translatable="false">M108,0 H54 V27 H62.5 a6.5,6.5 0 0 1 6.5,6.5 v35 a6.5,6.5 0 0 1 -6.5,6.5 H54 V108 H108z</string>
+    <color name="logo_bg">#251913</color>
+    <color name="logo_left">#A9B5B4</color>
+    <color name="logo_middle">#E3C77C</color>
+    <color name="logo_right">#D69A7A</color>
+</resources>

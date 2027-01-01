@@ -1,8 +1,9 @@
 package app.conspectus.settings;
 
-import android.Manifest;
 import android.app.Activity;
+import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -18,32 +19,55 @@ import app.conspectus.ui.Ui;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 
-/** Where the user connects their own AI. A saved key is never shown again. */
+/** Where the user connects their own AI, offered once when the app is first opened. A saved key is never shown again. */
 public final class AiSettingsActivity extends Activity {
-    private static final String MAKE_KEY = "https://aistudio.google.com/apikey";
+    private static final String WELCOME = "welcome";
     private AiSettings settings;
     private EditText key;
     private TextView state;
+    private boolean welcome;
+
+    /** The step of the first visit that offers a free key, and can be skipped. */
+    public static Intent firstVisit(Context c) { return new Intent(c, AiSettingsActivity.class).putExtra(WELCOME, true); }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // keeps the key out of screenshots
         setContentView(R.layout.ai_settings);
-        Ui.fitSystemBars(this);
+        Ui.prepare(this);
+        welcome = getIntent().getBooleanExtra(WELCOME, false);
+        ((TextView) findViewById(R.id.title)).setText(welcome ? R.string.welcome_title : R.string.ai_title);
+        findViewById(R.id.back).setVisibility(welcome ? View.GONE : View.VISIBLE);
+        findViewById(R.id.skip).setVisibility(welcome ? View.VISIBLE : View.GONE);
         settings = new AiSettings(this);
         key = findViewById(R.id.key);
         state = findViewById(R.id.state);
         findViewById(R.id.connect).setOnClickListener(v -> connect());
         findViewById(R.id.remove).setOnClickListener(v -> { settings.remove(); show(); });
         findViewById(R.id.make).setOnClickListener(v -> openKeyPage());
+        findViewById(R.id.skip).setOnClickListener(v -> finish());
         show();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        if (welcome && isFinishing()) settings.introDone();
     }
 
     private void show() {
         boolean on = settings.connected();
-        AnalystException.Reason p = settings.problem();
-        state.setText(!on ? R.string.ai_off : p == null ? R.string.ai_on : message(p));
-        findViewById(R.id.remove).setVisibility(on ? View.VISIBLE : View.GONE);
+        // On the first visit, "Not connected" would only read as a fault.
+        if (on || !welcome) tell(state(settings)); else state.setVisibility(View.GONE);
+        findViewById(R.id.remove).setVisibility(on && !welcome ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.skip)).setText(on ? R.string.done : R.string.skip);
+    }
+
+    private void tell(int message) { state.setText(message); state.setVisibility(View.VISIBLE); }
+
+    /** Says in one line how the AI is doing. */
+    static int state(AiSettings s) {
+        AnalystException.Reason p = s.problem();
+        return !s.connected() ? R.string.ai_off : p == null ? R.string.ai_on : message(p);
     }
 
     private static int message(AnalystException.Reason r) {
@@ -59,19 +83,22 @@ public final class AiSettingsActivity extends Activity {
         if (typed.isEmpty() || !typed.matches("[\\x21-\\x7E]+")) { key.setError(getString(R.string.ai_need_key)); return; }
         final View button = findViewById(R.id.connect);
         button.setEnabled(false);
-        state.setText(R.string.ai_checking);
+        tell(R.string.ai_checking);
         new Thread(() -> {
-            AnalystException.Reason wrong = null;
-            try { AiSettings.analystFor(typed).checkKey(); } catch (AnalystException e) { wrong = e.reason; }
-            final AnalystException.Reason result = wrong;
-            runOnUiThread(() -> { if (!isDestroyed()) { button.setEnabled(true); checked(typed, result); } });
+            final int answer = check(typed);
+            runOnUiThread(() -> { if (!isDestroyed()) { button.setEnabled(true); checked(answer); } });
         }, "check-key").start();
     }
 
-    private void checked(String typed, AnalystException.Reason wrong) {
-        // Being over a limit still means that the key is real.
-        if (wrong != null && wrong != AnalystException.Reason.LIMIT_REACHED && wrong != AnalystException.Reason.BUSY) { state.setText(message(wrong)); return; }
-        try { settings.save(typed); } catch (GeneralSecurityException | IOException e) { state.setText(R.string.ai_not_saved); return; }
+    private int check(String typed) {
+        try {
+            AnalystException.Reason wrong = settings.connect(typed);
+            return wrong == null ? R.string.ai_on : message(wrong);
+        } catch (GeneralSecurityException | IOException e) { return R.string.ai_not_saved; }
+    }
+
+    private void checked(int answer) {
+        if (answer != R.string.ai_on) { tell(answer); return; }
         key.setText("");
         show();
         LimitNotice.clear(this);
@@ -80,7 +107,7 @@ public final class AiSettingsActivity extends Activity {
     }
 
     private void openKeyPage() {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MAKE_KEY))); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(AiSettings.MAKE_KEY))); }
         catch (ActivityNotFoundException none) { Toast.makeText(this, R.string.no_open, Toast.LENGTH_LONG).show(); }
     }
 }

@@ -45,7 +45,7 @@ public final class LookupJob extends JobService {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ReelVideo video = new ReelVideo();
-    private final ReelSource source = new ReelSummary(new PublicReelPage());
+    ReelSource source = new ReelSummary(new PublicReelPage());
     private volatile Thread worker;
     // Used only by the worker.
     private AiSettings settings;
@@ -90,11 +90,11 @@ public final class LookupJob extends JobService {
     /** The system needs the job to stop, e.g. the connection dropped. True asks it to run again later. */
     @Override public boolean onStopJob(JobParameters p) { worker = null; return true; }
 
-    private void work(final JobParameters p, final Set<Long> tried) {
+    Thread work(final JobParameters p, final Set<Long> tried) {
         final SqliteReels store = SqliteReels.get(this);
         final ReelFiler filer = new ReelFiler(store);
         settings = new AiSettings(this);
-        worker = new Thread("captions") {
+        Thread t = new Thread("captions") {
             @Override public void run() {
                 ai = settings.analyst();
                 try {
@@ -103,7 +103,8 @@ public final class LookupJob extends JobService {
                         if (!tried.add(r.id)) continue;
                         try {
                             lookUp(r, store, filer);
-                        } catch (IOException e) {
+                        } catch (IOException | RuntimeException | OutOfMemoryError e) {
+                            // Anything can go wrong in what strangers made. One odd reel must not crash the app, and then again at every start.
                             // If the job was stopped, the connection is the likely cause, so the try does not count.
                             if (worker != this) return;
                             Log.w(TAG, "Not read: " + e.getClass().getSimpleName() + " " + e.getMessage());
@@ -118,7 +119,9 @@ public final class LookupJob extends JobService {
                 main.post(new Runnable() { @Override public void run() { if (worker == me) finish(p, store, tried); } });
             }
         };
-        worker.start();
+        worker = t;
+        t.start();
+        return t;
     }
 
     private void lookUp(Reel r, SqliteReels store, ReelFiler filer) throws IOException {
@@ -144,7 +147,7 @@ public final class LookupJob extends JobService {
             CoverClues seen = cover == null ? CoverClues.NONE : readOnPhone(cover);
             used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.out());
         }
-        store.deleteFiles(null, used ? r.picture : picture); // the one that is not in use
+        store.deleteFiles(null, !used ? picture : picture == null ? null : r.picture); // the one that is not in use
     }
 
     /** @return null when there is no cover, or it could not be read on the last try: the caption alone is better than nothing */
@@ -166,8 +169,7 @@ public final class LookupJob extends JobService {
     private Analysis ask(Reel r, String caption, Bitmap cover, SqliteReels store) throws IOException {
         Evidence evidence = new Evidence(caption, cover == null ? null : Pictures.jpegToSend(cover), null, store.allGroups(), store.corrections(MAX_CORRECTIONS));
         try {
-            Analysis a = timed(evidence);
-            return a.unsure ? lookDeeper(r, evidence, a) : a;
+            return withVideo(r, evidence);
         } catch (AnalystException e) {
             aiFailed(e);
             if (e.reason == AnalystException.Reason.BUSY && !r.lastTry()) throw new IOException("AI busy");
@@ -175,17 +177,18 @@ public final class LookupJob extends JobService {
         }
     }
 
-    /** Shows the AI the video as well. Whatever goes wrong here, the first answer still stands. */
-    private Analysis lookDeeper(Reel r, Evidence evidence, Analysis first) {
+    /** Covers and captions often mislead, so the AI sees the video itself when Instagram offers it. Whatever is wrong with the video, the rest still gets asked. */
+    private Analysis withVideo(Reel r, Evidence evidence) throws AnalystException {
+        byte[] mp4 = null;
+        try { mp4 = video.of(r.url); } catch (IOException e) { Log.w(TAG, "Video not read: " + e.getClass().getSimpleName()); }
+        if (mp4 == null) return timed(evidence);
         try {
-            byte[] mp4 = video.of(r.url);
-            return mp4 == null ? first : timed(evidence.with(mp4));
+            return timed(evidence.with(mp4));
         } catch (AnalystException e) {
-            aiFailed(e);
-        } catch (IOException e) {
-            Log.w(TAG, "Video not read: " + e.getClass().getSimpleName());
+            if (e.reason != AnalystException.Reason.UNAVAILABLE) throw e;
+            Log.w(TAG, "No answer about the video, " + e.getMessage());
+            return timed(evidence);
         }
-        return first;
     }
 
     private Analysis timed(Evidence e) throws AnalystException {
