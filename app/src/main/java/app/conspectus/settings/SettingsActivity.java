@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.format.DateUtils;
 import android.text.method.LinkMovementMethod;
+import android.view.View;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.backup.Backup;
@@ -23,7 +24,8 @@ public final class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.title)).setText(R.string.settings);
         showLooks();
         findViewById(R.id.ai).setOnClickListener(v -> startActivity(new Intent(this, AiSettingsActivity.class)));
-        findViewById(R.id.backUp).setOnClickListener(v -> backup.pickWhereToSave());
+        findViewById(R.id.backUp).setOnClickListener(v -> backup.save());
+        findViewById(R.id.deleteBackup).setOnClickListener(v -> backup.askDelete());
         findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
         findViewById(R.id.credits).setOnClickListener(v -> showCredits());
     }
@@ -35,6 +37,7 @@ public final class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.aiState)).setText(AiSettingsActivity.state(new AiSettings(this)));
         long last = Backup.lastSavedAt(this);
         TextView backupState = findViewById(R.id.backupState);
+        findViewById(R.id.deleteBackup).setVisibility(Backup.on(this) ? View.VISIBLE : View.GONE);
         if (last == 0) backupState.setText(R.string.backup_never);
         else backupState.setText(getString(Backup.failed(this) ? R.string.backup_stopped : R.string.backup_last,
             DateUtils.formatDateTime(this, last, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME)));

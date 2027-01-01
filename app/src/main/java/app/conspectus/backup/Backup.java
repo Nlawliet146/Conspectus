@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.Saved;
@@ -52,6 +53,36 @@ public final class Backup {
         SqliteReels.get(c).damageSettled();
     }
 
+    /** True when saveAgain() can be used, so that the user need not pick a place again. */
+    public static boolean canSaveAgain(Context c) { return on(c) && !failed(c) && !SqliteReels.get(c).damaged(); }
+
+    /**
+     * Saves to the file the user chose before. Takes a while, so never call it on the main thread.
+     * @return false when there are no reels to save, and the file was left as it is
+     */
+    public static boolean saveAgain(Context c) throws IOException {
+        long before = changesSoFar();
+        Saved s = SqliteReels.get(c).toSave();
+        if (!canSaveAgain(c)) throw new IOException("the library turned out to be damaged");
+        if (s.reels.isEmpty()) return false;
+        try { write(c, Uri.parse(prefs(c).getString(FILE, "")), s, before); }
+        catch (IOException e) { prefs(c).edit().putBoolean(FAILED, true).apply(); throw e; }
+        return true;
+    }
+
+    /**
+     * Deletes the file and stops the automatic backup. The reels in the app stay. Never call it on the main thread.
+     * @throws IOException when the storage did not delete it; then nothing changes
+     */
+    public static synchronized void delete(Context c) throws IOException {
+        Uri file = Uri.parse(prefs(c).getString(FILE, ""));
+        ContentResolver r = c.getContentResolver();
+        try { if (!DocumentsContract.deleteDocument(r, file)) throw new IOException("not deleted"); }
+        catch (RuntimeException e) { throw new IOException(e); } // other apps' storage can fail in any way
+        prefs(c).edit().clear().putBoolean(DUE, true).apply();
+        try { r.releasePersistableUriPermission(file, READ_WRITE); } catch (SecurityException gone) { /* went with the file */ }
+    }
+
     /** Remembers that the file is out of date, also when the phone restarts before it could be updated. */
     static void libraryChanged(Context c) {
         synchronized (CHANGES) {
@@ -85,7 +116,8 @@ public final class Backup {
         return !due(c);
     }
 
-    static boolean on(Context c) { return prefs(c).contains(FILE); }
+    /** True when there is a file that the app keeps up to date. */
+    public static boolean on(Context c) { return prefs(c).contains(FILE); }
 
     /** @param before changesSoFar() from before s was read */
     private static synchronized void write(Context c, Uri to, Saved s, long before) throws IOException {

@@ -1,6 +1,7 @@
 package app.conspectus.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -10,17 +11,32 @@ import app.conspectus.R;
 import app.conspectus.backup.Backup;
 import java.io.IOException;
 
-/** Backing up and restoring from any screen: picks the file, does the work in the background and says how it went. */
+/** Backing up and restoring from any screen: picks the file if needed, does the work in the background and says how it went. */
 public final class BackupActions {
     private static final String TAG = "ConspectusBackup";
     private static final int SAVE = 101, RESTORE = 102;
     private final Activity screen;
     private final Runnable then;
 
-    /** @param then runs on the main thread after a backup or restore that worked */
+    /** @param then runs on the main thread after any of them worked */
     public BackupActions(Activity screen, Runnable then) { this.screen = screen; this.then = then; }
 
-    public void pickWhereToSave() {
+    /** One tap once there is a backup file. Only the first time, or when that file is out of reach, the user picks a place. */
+    public void save() {
+        Context app = screen.getApplicationContext();
+        if (Backup.canSaveAgain(app)) inBackground(app, R.string.backup_saving, R.string.backup_failed, () -> app.getString(Backup.saveAgain(app) ? R.string.backup_saved : R.string.backup_nothing));
+        else pickWhereToSave();
+    }
+
+    public void askDelete() {
+        Context app = screen.getApplicationContext();
+        new AlertDialog.Builder(screen).setTitle(R.string.backup_delete_ask).setMessage(R.string.backup_delete_body)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete, (d, w) -> inBackground(app, R.string.backup_deleting, R.string.backup_delete_failed, () -> { Backup.delete(app); return app.getString(R.string.backup_deleted); }))
+            .show();
+    }
+
+    private void pickWhereToSave() {
         pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(Backup.TYPE).putExtra(Intent.EXTRA_TITLE, Backup.FILE_NAME), SAVE);
     }
 
@@ -47,7 +63,7 @@ public final class BackupActions {
         Toast.makeText(app, start, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String message = null;
-            try { message = work.run(); } catch (IOException | RuntimeException e) { Log.w(TAG, "Backup or restore failed", e); } // storage apps throw all sorts
+            try { message = work.run(); } catch (IOException | RuntimeException e) { Log.w(TAG, "Backup, restore or delete failed", e); } // storage apps throw all sorts
             final String done = message;
             screen.runOnUiThread(() -> {
                 Toast.makeText(app, done == null ? app.getString(failed) : done, Toast.LENGTH_LONG).show();
