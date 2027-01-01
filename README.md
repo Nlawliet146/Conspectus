@@ -1,30 +1,105 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="128" alt="Conspectus logo: three fanned cards, the front one with a play button">
+
 # Conspectus
 
-An Android app that files Instagram reels into groups and gives each one a short name you can search.
+**Share an Instagram reel. Find it again later.**
 
-Share a reel from Instagram and tap Conspectus. Nothing to type: the app saves it, reads the caption in the
-background, and fills in the name, group and tags. A reel about going to Shimla becomes **Shimla Trip** in **Travel**.
-You can change any of it later. Tap a reel in the list to open it again. You can also paste a reel link on the home screen.
+![Android 12 or newer](https://img.shields.io/badge/Android-12%2B-A9B5B4?style=flat-square&labelColor=251913)
+![Written in Java](https://img.shields.io/badge/Java-11-D69A7A?style=flat-square&labelColor=251913)
+![Gemini is optional](https://img.shields.io/badge/Gemini-optional-E3C77C?style=flat-square&labelColor=251913)
+
+[Install](#install-on-your-phone) · [How it works](#how-it-works) · [Privacy](#privacy) · [Development](#development)
+
+</div>
+
+Conspectus is an Android app that files the reels you share into groups and gives each one a short name you can search.
+A reel about going to Shimla becomes **Shimla Trip** in **Travel**, without typing anything.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.webp">
+  <img src="docs/images/screens-light.webp" alt="Three screens of the app: all groups, the reels in Travel, and a search for snow">
+</picture>
+
+## Features
+
+- **One tap to save.** Choose Conspectus in Instagram's share menu, or paste a reel link on the home screen.
+- **Sorted for you.** Every reel gets a name, a group and tags. The app makes the groups itself, and you can change anything.
+- **Search.** Look for words in the name, group, tags, caption or cover. Tap a reel to open it again.
+- **Honest about doubt.** Unsure reels are marked **Check**, and reels with no clear topic wait in **To sort**.
+- **Your own AI, if you want.** A free Google Gemini key makes sorting more accurate. Without one, the phone does it.
+- **Backup.** Keep your library in a file, for example in Google Drive, and restore it on a new phone.
 
 ## How it works
 
-- **Save first.** Sharing stores the reel at once. Everything else happens in the background, and waits if the phone is offline.
-- **Caption.** Read signed out, once per reel. See [the decision](docs/decisions/0001-reading-captions.md) for its limits.
-  Sentences count more than hashtags, and captions that look like copied "amazing facts" raise a doubt.
-- **Cover.** The phone reads the words on the cover picture and recognises rough things such as food or a beach.
-  Without a connected AI, the picture is not uploaded anywhere.
-- **Compare.** If both agree, the reel is filed. If they disagree, it follows the cover's words and is marked **Check**.
-  If nothing helps, it waits in **To sort**. It is never put in a random group.
-- **Groups.** There are none at first. The app makes one when a reel needs it. See [the decision](docs/decisions/0005-groups-made-by-the-app.md).
-- **Your own AI, if you want.** Connect a Google Gemini key and Gemini decides instead, from the caption and cover together.
-  See [the decision](docs/decisions/0003-the-users-own-ai.md).
-- Without a key, sorting uses word lists on the phone (`sorting/Groups.java`), with no account.
-- When you choose a group yourself, the app remembers those words for next time.
-- **Backup.** The library can be kept in a file, for example in Google Drive, and restored on a new phone.
-  See [the decision](docs/decisions/0004-backup-to-a-file.md).
-- A reel you saved with Instagram's own Download button can be shared as a video. The app keeps a copy.
+```mermaid
+flowchart TD
+    A["Share a reel or paste its link"] --> B["Saved at once"]
+    B --> C["Read the public caption<br/>in the background"]
+    C --> D{"Gemini key<br/>connected?"}
+    D -- Yes --> E["Gemini looks at the caption,<br/>and the video or cover"]
+    D -- No --> F["The phone compares the caption<br/>with the cover"]
+    E -. "No answer" .-> F
+    E --> G{"Is the topic clear?"}
+    F --> G
+    G -- Yes --> H["Filed with a name,<br/>group and tags"]
+    G -- "Not sure" --> I["Filed and marked Check"]
+    G -- No --> J["Waits in To sort"]
 
-## Code
+    classDef step fill:#A9B5B4,stroke:#251913,color:#251913
+    classDef choice fill:#E3C77C,stroke:#251913,color:#251913
+    classDef result fill:#D69A7A,stroke:#251913,color:#251913
+    class A,B,C,E,F step
+    class D,G choice
+    class H,I,J result
+```
+
+If the phone is offline, the reel is still saved and the rest waits for a connection. When you choose a group yourself,
+the app remembers it for similar reels.
+
+## Install on your phone
+
+You need Android 12 or newer. Conspectus is not on Google Play, so you install it from an APK file.
+
+1. **Get the file.** Ask the owner of this repository for the newest `Conspectus-<version>.apk`, or [build it yourself](#build).
+   Save it on your phone.
+2. **Open it** from your Downloads or Files app.
+3. **Allow the install.** If Android asks, turn on **Allow from this source** for the app you opened it with, then go back.
+   You can turn it off again afterwards.
+4. **Tap Install**, then open Conspectus.
+5. **Connect Gemini, or skip it.** The app links to Google's page for a [free key](https://aistudio.google.com/apikey).
+   You can add one later in Settings.
+
+**Save your first reel:** in Instagram, tap the share arrow on a reel, then **Share to…**, then **Conspectus**.
+
+**Update:** open the newer APK and install it over the old app. Your reels stay. Don't uninstall first.
+
+## Privacy
+
+- There is no Conspectus account or server. Your library stays on your phone, in the backup file you choose to make,
+  and in Android's own backup if that is on.
+- The app never asks for your Instagram login. It reads only what Instagram shows publicly, so private reels can't be named automatically.
+- Without a Gemini key, covers are read on the phone and not uploaded. Google's ML Kit does this, and sends Google usage and performance figures.
+- With a key, each new reel's caption and its video or cover are sent to Google, together with your group names and recent
+  corrections so that new reels fit in. On the free plan, Google may use what is sent to improve its products.
+- The key is stored encrypted on the phone and is never included in backups.
+
+## Development
+
+### Build
+
+Open the folder in Android Studio, or use Gradle with the Android SDK:
+
+```sh
+gradle :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+gradle :app:testDebugUnitTest    # tests
+```
+
+A release build is signed with the key named by `CONSPECTUS_KEYSTORE` and `CONSPECTUS_KEYSTORE_PASS`. Keep that key
+out of this repository: updates install only when signed with the same key.
+
+### Code
 
 The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main/java/app/conspectus`:
 
@@ -42,22 +117,26 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `library` | Home screen, groups, search, opening a reel | all above |
 | `ui` | Shared look: background, group colours, small screen helpers | nothing else |
 
-Needs Android 12 or newer.
+### Decisions
 
-## Build
+The reasons behind the main choices, and their limits:
 
-Open the folder in Android Studio, or run `gradle :app:assembleDebug`. Tests: `gradle :app:testDebugUnitTest`.
+1. [Read the caption from Instagram's public pages](docs/decisions/0001-reading-captions.md)
+2. [Read covers on the phone with ML Kit](docs/decisions/0002-reading-covers.md)
+3. [Let users connect their own AI, starting with Gemini](docs/decisions/0003-the-users-own-ai.md)
+4. [Back up to a file the user chooses](docs/decisions/0004-backup-to-a-file.md)
+5. [The app makes the groups](docs/decisions/0005-groups-made-by-the-app.md)
+6. [What keeps saved reels safe](docs/decisions/0006-keeping-reels-safe.md)
 
-A release build is signed with the key named by `CONSPECTUS_KEYSTORE` and `CONSPECTUS_KEYSTORE_PASS`. Keep that key
-out of this repository: updates install only when signed with the same key.
+### Look
 
-The cover is read with Google's ML Kit. ML Kit keeps pictures on the phone, but sends Google usage and performance figures.
-
-## Look
-
-The app follows the phone's dark or light mode unless the user picks one in Settings (`ui/Look.java`). Colours are in `res/values/colors.xml` and `res/values-night/colors.xml`;
-each group's own colour is listed in `res/values/group_colors.xml`.
+The app follows the phone's dark or light mode unless the user picks one in Settings (`ui/Look.java`). Colours are in
+`res/values/colors.xml` and `res/values-night/colors.xml`; each group's own colour is listed in `res/values/group_colors.xml`.
 
 The home screen's anime, cat and Avengers strips are copyrighted pictures meant for personal use. Replace
 `strip_luffy`, `strip_politecat` and `strip_doomsday` in `res/drawable-nodpi` before publishing the app. The other
 strips are CC BY 2.0, credited in the app under Settings.
+
+---
+
+<sub>Conspectus is a personal project. It is not affiliated with or endorsed by Instagram, Meta or Google.</sub>
