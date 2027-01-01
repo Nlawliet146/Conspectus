@@ -72,6 +72,7 @@ You need Android 12 or newer. Conspectus is not on Google Play, so you install i
    You can add one later in Settings.
 
 **Save your first reel:** in Instagram, tap the share arrow on a reel, then **Share to…**, then **Conspectus**.
+The tutorial in Settings lets you practise this first.
 
 **Update:** open the newer APK and install it over the old app. Your reels stay. Don't uninstall first.
 
