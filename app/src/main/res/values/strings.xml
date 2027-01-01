@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">Conspectus</string>
     <string name="search_hint">Search your reels</string>
-    <string name="empty_title">No reels yet</string>
-    <string name="empty_body">In Instagram, open a reel, tap the share arrow, then choose Share to… and tap Conspectus. That is all: it is saved and you stay in Instagram. You can also copy a reel link and paste it in the box above.</string>
     <string name="none_title">Nothing found</string>
     <string name="none_body">Try a shorter word.</string>
     <string name="save_title">Save reel</string>
@@ -41,11 +39,14 @@
     <string name="naming">Saved. Naming it now…</string>
     <string name="looking">Reading the caption…</string>
     <string name="check">Check</string>
-    <string name="ai_button">AI</string>
     <string name="ai_title">Connect your AI</string>
-    <string name="ai_body">With your own Google Gemini key, each new reel is named by Gemini, which looks at the caption and the cover together. Both are sent to Google. On the free plan, Google may use them to improve its products. Without a key, reels are sorted on this phone.</string>
-    <string name="ai_make">Create a free key at Google AI Studio</string>
-    <string name="ai_key">Gemini key</string>
+    <string name="ai_body">Gemini, Google’s AI, sorts and names reels more accurately than this phone can alone. A key is free with a Google account.</string>
+    <string name="ai_privacy">With a key, each new reel’s caption and cover are sent to Google, and its video too when Gemini is unsure. On the free plan, Google may use them to improve its products.</string>
+    <string name="welcome_title">Connect Gemini</string>
+    <string name="skip">Skip for now</string>
+    <string name="done">Done</string>
+    <string name="ai_make">Get my free key</string>
+    <string name="ai_key">Then paste it here</string>
     <string name="ai_connect">Connect</string>
     <string name="ai_remove">Remove key</string>
     <string name="ai_off">Not connected. Reels are sorted on this phone.</string>
@@ -79,7 +80,37 @@
     <string name="limit_body">Your new reels are still saved. Your phone sorts them for now, which can be less accurate.</string>
     <string name="unavailable_title">Gemini is unavailable for now</string>
     <string name="limit_look">You can look up your limits on Google’s page.</string>
+    <string name="settings">Settings</string>
+    <string name="look">Dark or light</string>
+    <string name="look_phone">Same as phone</string>
+    <string name="look_light">Light</string>
+    <string name="look_dark">Dark</string>
     <string name="credits">Photo credits</string>
     <!-- The licence of these photos asks for the photographer, the source and the licence to be shown. -->
     <string name="credits_body">These photos on the home screen are from Flickr, under the <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> licence, and were cropped to fit:\n\nMountain: <a href="https://www.flickr.com/photos/christoph_koch/5127241330/">Christoph Koch</a>\nRamen bowl: <a href="https://www.flickr.com/photos/naotakem/16826010729">Naotake Murayama</a>\nRamen eggs: <a href="https://www.flickr.com/photos/craightonmiller/8407623248">Craighton Miller</a>\nCircuit: <a href="https://www.flickr.com/photos/tico24/16063683">tico_24</a>\nConcert: <a href="https://www.flickr.com/photos/bayanaa-kofuku/4289877445">B. Bayanaa</a>\n\nFont: Big Shoulders Display, SIL Open Font License 1.1</string>
+    <string name="welcome_body">Share a reel from Instagram. It gets a short name and the right group, so you can find it again.</string>
+    <string name="start">Get started</string>
+    <string name="restore_reels">Restore my reels</string>
+    <string name="first_title">Save your first reel</string>
+    <string name="step_1_number" translatable="false">1</string>
+    <string name="step_2_number" translatable="false">2</string>
+    <string name="step_3_number" translatable="false">3</string>
+    <string name="step_1">Open a reel you like in Instagram.</string>
+    <string name="step_2">Tap the share arrow, then Share to…</string>
+    <string name="step_3">Choose Conspectus. That is all.</string>
+    <string name="open_instagram">Open Instagram</string>
+    <string name="backup">Backup</string>
+    <string name="backup_about">Shared videos and your Gemini key are not included.</string>
+    <string name="backup_never">Not backed up yet. Choose where to keep the file, such as Google Drive.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_stopped">Last backup: %1$s. It can no longer be updated by itself, so please back up again.</string>
+    <string name="back_up">Back up now</string>
+    <string name="restore">Restore</string>
+    <string name="backup_saving">Backing up…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">The backup could not be saved. Try again, or choose another place.</string>
+    <string name="restoring">Restoring your reels…</string>
+    <plurals name="restored"><item quantity="one">%1$d reel restored</item><item quantity="other">%1$d reels restored</item></plurals>
+    <string name="restored_none">All reels from this backup are already here.</string>
+    <string name="restore_failed">This file is not a Conspectus backup, or it could not be read.</string>
 </resources>

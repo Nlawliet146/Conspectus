@@ -148,20 +148,14 @@ public final class SaveActivity extends Activity {
         List<String> all = store.allGroups();
         if (!all.contains(group)) all.add(group);
         for (String g : all) {
-            TextView chip = groupChip(g, g.equals(group));
+            int fill = GroupColors.fill(this, g);
+            TextView chip = Ui.choice(this, g, g.equals(group), GroupColors.tint(this, g), fill, fill);
             chip.setOnClickListener(v -> pick(g));
             box.addView(chip);
         }
         TextView add = Ui.chip(this, "+ " + getString(R.string.new_group), getColor(R.color.ink), getColor(R.color.surface), getColor(R.color.line));
         add.setOnClickListener(v -> NewGroupDialog.show(this, this::addGroup));
         box.addView(add);
-    }
-
-    private TextView groupChip(String g, boolean picked) {
-        int fill = picked ? getColor(R.color.accent) : GroupColors.fill(this, g);
-        TextView chip = Ui.chip(this, g, picked ? getColor(R.color.on_accent) : GroupColors.tint(this, g), fill, fill);
-        chip.setSelected(picked);
-        return chip;
     }
 
     private void pick(String g) { group = g; groupPicked = true; showGroups(); }

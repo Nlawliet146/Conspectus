@@ -34,7 +34,7 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `reels` | What a saved reel is, the rules for filing it, and its database | `sorting`, `instagram` |
 | `cover` | Reads the cover picture on the phone | nothing else |
 | `ai` | Asks the AI that the user connected | nothing else |
-| `settings` | Keeps the AI key, and the screen for it | `ai` |
+| `settings` | The settings screens: dark or light, and the AI key | `ai`, `ui` |
 | `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover`, `ai`, `settings` |
 | `backup` | Saves the library to a file the user chose, and restores it | `reels`, `lookup` |
 | `capture` | Share menu and edit screen | all above |
@@ -54,9 +54,9 @@ The cover is read with Google's ML Kit. ML Kit keeps pictures on the phone, but 
 
 ## Look
 
-The app follows the phone's dark or light mode. Colours are in `res/values/colors.xml` and `res/values-night/colors.xml`;
+The app follows the phone's dark or light mode unless the user picks one in Settings (`ui/Look.java`). Colours are in `res/values/colors.xml` and `res/values-night/colors.xml`;
 each group's own colour is listed in `res/values/group_colors.xml`.
 
 The home screen's anime, cat and Avengers strips are copyrighted pictures meant for personal use. Replace
 `strip_luffy`, `strip_politecat` and `strip_doomsday` in `res/drawable-nodpi` before publishing the app. The other
-strips are CC BY 2.0, credited in the app under All groups.
+strips are CC BY 2.0, credited in the app under Settings.

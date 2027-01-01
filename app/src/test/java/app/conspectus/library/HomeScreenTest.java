@@ -3,9 +3,11 @@ package app.conspectus.library;
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +20,7 @@ import app.conspectus.capture.SaveActivity;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
+import app.conspectus.settings.AiSettingsActivity;
 import app.conspectus.sorting.Groups;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +31,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 
@@ -42,7 +46,10 @@ public class HomeScreenTest {
     @Before public void emptyTheStore() {
         store = SqliteReels.get(RuntimeEnvironment.getApplication());
         for (Reel r : store.find(null, "")) store.delete(r);
+        ai().edit().putBoolean("intro_done", true).commit();
     }
+
+    private static SharedPreferences ai() { return RuntimeEnvironment.getApplication().getSharedPreferences("ai", 0); }
 
     private Reel save(String group, String name) {
         Reel r = new Reel();
@@ -69,10 +76,11 @@ public class HomeScreenTest {
         assertEquals(Arrays.asList("Travel|Latest: Trip 2", "To sort|All sorted", "Food|1 to check", "Tech|Excel 1", "Music|Guitar", "...|1 more group"), tiles(home()));
     }
 
-    @Test public void emptyAppStillShowsToSortAndAllGroups() {
+    @Test public void withoutReelsTheHomeScreenShowsHowToStart() {
         MainActivity a = home();
-        assertEquals(Arrays.asList("To sort|All sorted", "...|All groups"), tiles(a));
-        assertEquals(View.VISIBLE, a.findViewById(R.id.empty).getVisibility());
+        assertEquals(View.VISIBLE, a.findViewById(R.id.firstReel).getVisibility());
+        assertEquals(View.VISIBLE, a.findViewById(R.id.linkBox).getVisibility());
+        for (int hidden : new int[]{R.id.search, R.id.mosaic, R.id.heading, R.id.empty}) assertEquals(View.GONE, a.findViewById(hidden).getVisibility());
     }
 
     @Test public void tappingAReelOpensItAndEditEditsIt() {
@@ -123,9 +131,22 @@ public class HomeScreenTest {
         assertEquals("Travel|Latest: Shimla", tiles(a).get(0));
     }
 
+    @Test public void firstVisitLeadsThroughTheKeyStepOnce() {
+        ai().edit().clear().commit();
+        assertEquals(WelcomeActivity.class.getName(), started(home()).getComponent().getClassName());
+        WelcomeActivity welcome = Robolectric.setupActivity(WelcomeActivity.class);
+        welcome.findViewById(R.id.start).performClick();
+        ActivityController<AiSettingsActivity> keyStep = Robolectric.buildActivity(AiSettingsActivity.class, started(welcome)).setup();
+        keyStep.get().findViewById(R.id.skip).performClick();
+        assertTrue(keyStep.get().isFinishing());
+        keyStep.destroy();
+        assertNull(started(home()));
+    }
+    private static Intent started(Activity a) { return shadowOf(a).getNextStartedActivity(); }
+
     @Test public void limitWarningStaysAwayOnceRead() {
         AiSettings settings = new AiSettings(RuntimeEnvironment.getApplication());
-        RuntimeEnvironment.getApplication().getSharedPreferences("ai", 0).edit().putString("key", "x").commit();
+        ai().edit().putString("key", "x").commit();
         settings.failed(AnalystException.Reason.LIMIT_REACHED);
         MainActivity a = home();
         Dialog box = ShadowDialog.getLatestDialog();

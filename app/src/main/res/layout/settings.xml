@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <include layout="@layout/bar"/>
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="20dp">
+            <TextView style="@style/Tall.Label" android:layout_marginTop="10dp" android:text="@string/look"/>
+            <app.conspectus.ui.FlowLayout android:id="@+id/looks" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <LinearLayout android:id="@+id/ai" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical" android:padding="16dp"
+                android:background="@drawable/field" android:foreground="?android:attr/selectableItemBackground">
+                <TextView style="@style/Tall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_title"/>
+                <TextView android:id="@+id/aiState" style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"/>
+            </LinearLayout>
+            <TextView style="@style/Tall.Label" android:layout_marginTop="28dp" android:text="@string/backup"/>
+            <TextView android:id="@+id/backupState" style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:lineSpacingMultiplier="1.25" android:accessibilityLiveRegion="polite"/>
+            <TextView style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:lineSpacingMultiplier="1.25" android:text="@string/backup_about"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                <TextView android:id="@+id/backUp" style="@style/Tall.Button" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="8dp" android:text="@string/back_up"/>
+                <TextView android:id="@+id/restore" style="@style/Tall.Button" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:background="@drawable/field" android:textColor="@color/ink" android:text="@string/restore"/>
+            </LinearLayout>
+            <TextView android:id="@+id/credits" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/credits" android:textColor="@color/muted"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

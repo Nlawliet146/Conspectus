@@ -18,9 +18,11 @@ import app.conspectus.R;
 import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.Ui;
 
-/** The photo strips at the top of the home screen, which look frosted behind the link box. */
+/** Photo strips, which look frosted behind the link box if there is one. */
 public final class Banner extends FrameLayout {
     private static final int[] PHOTOS = {R.drawable.strip_mountain, R.drawable.strip_luffy, R.drawable.strip_ramen, R.drawable.strip_circuit, R.drawable.strip_politecat, R.drawable.strip_doomsday, R.drawable.strip_concert};
+    /** A tall banner has room for fewer and wider strips, so only photos that still look good there. */
+    private static final int[] TALL_PHOTOS = {R.drawable.strip_luffy, R.drawable.strip_mountain, R.drawable.strip_politecat, R.drawable.strip_doomsday};
     private static final String[] TINTS = {"Travel", "Style", "Home", "Fitness", "Tech", "Food", "Home"};
     private static final int TINT_ALPHA = 41; // of 255
     private static final float[] SHADE_STOPS = {0, .28f, .66f, 1};
@@ -42,18 +44,20 @@ public final class Banner extends FrameLayout {
     @Override protected void onDraw(Canvas c) {
         c.drawBitmap(strips, 0, 0, null);
         View box = findViewById(R.id.linkBox);
+        if (box == null) return;
         int r = Ui.dp(getContext(), GLASS_RADIUS_DP);
         c.drawRoundRect(box.getLeft(), box.getTop(), box.getRight(), box.getBottom(), r, r, frosted);
     }
 
     private void drawPhotos(Canvas c, int w, int h) {
         c.drawColor(getContext().getColor(R.color.bg));
-        float gap = Ui.dp(getContext(), GAP_DP), width = (w - gap * (PHOTOS.length - 1)) / PHOTOS.length;
+        int[] photos = h > w ? TALL_PHOTOS : PHOTOS;
+        float gap = Ui.dp(getContext(), GAP_DP), width = (w - gap * (photos.length - 1)) / photos.length;
         Paint tint = new Paint();
-        for (int i = 0; i < PHOTOS.length; i++) {
+        for (int i = 0; i < photos.length; i++) {
             float x = i * (width + gap);
             RectF to = new RectF(x, 0, x + width, h);
-            Bitmap photo = BitmapFactory.decodeResource(getResources(), PHOTOS[i]);
+            Bitmap photo = BitmapFactory.decodeResource(getResources(), photos[i]);
             c.drawBitmap(photo, middle(photo, to), to, smooth);
             photo.recycle();
             tint.setColor(GroupColors.fill(getContext(), TINTS[i]));
@@ -78,7 +82,7 @@ public final class Banner extends FrameLayout {
         c.drawRect(0, 0, w, h, p);
     }
 
-    /** Live blurring needs Android 12. The photos never change, so a shrunken copy stretched back does the same. */
+    /** The photos never change, so a shrunken copy stretched back looks blurred without blurring anything on each frame. */
     private void frost() {
         int blur = Ui.dp(getContext(), BLUR_DP);
         Bitmap small = strips;

@@ -39,6 +39,14 @@ public final class Ui {
         });
     }
 
+    /** A chip that is filled with the accent colour when it is the chosen one. */
+    public static TextView choice(Context c, String text, boolean chosen, int textColor, int fill, int edge) {
+        int accent = c.getColor(R.color.accent);
+        TextView t = chosen ? chip(c, text, c.getColor(R.color.on_accent), accent, accent) : chip(c, text, textColor, fill, edge);
+        t.setSelected(chosen);
+        return t;
+    }
+
     public static TextView chip(Context c, String text, int textColor, int fill, int edge) {
         TextView t = new TextView(c, null, 0, R.style.Tall);
         t.setText(text);

@@ -1,15 +1,12 @@
 package app.conspectus.library;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.net.Uri;
 import android.text.format.DateUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.TextView;
-import android.widget.Toast;
 import app.conspectus.R;
 import app.conspectus.capture.SaveActivity;
 import app.conspectus.reels.Reel;
@@ -21,7 +18,6 @@ import java.util.List;
 
 /** The list of saved reels. Tapping a reel opens it, and Edit changes it. */
 final class ReelCards extends BaseAdapter {
-    private static final String INSTAGRAM = "com.instagram.android";
     private static final int HEIGHT_DP = 64, GROUP_HEIGHT_DP = 72;
     private final Activity activity;
     private final boolean inGroup;
@@ -65,16 +61,7 @@ final class ReelCards extends BaseAdapter {
     private static void set(TextView t, String text) { t.setText(text); t.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE); }
 
     private void open(Reel r) {
-        if (r.url == null) {
-            activity.startActivity(new Intent(activity, PlayerActivity.class).putExtra(PlayerActivity.VIDEO, r.video));
-            return;
-        }
-        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(r.url));
-        try {
-            activity.startActivity(new Intent(view).setPackage(INSTAGRAM));
-        } catch (ActivityNotFoundException noInstagram) {
-            try { activity.startActivity(view); }
-            catch (ActivityNotFoundException none) { Toast.makeText(activity, R.string.no_open, Toast.LENGTH_LONG).show(); }
-        }
+        if (r.url != null) Instagram.open(activity, r.url);
+        else activity.startActivity(new Intent(activity, PlayerActivity.class).putExtra(PlayerActivity.VIDEO, r.video));
     }
 }

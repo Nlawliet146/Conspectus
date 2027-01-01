@@ -15,7 +15,9 @@ import app.conspectus.reels.GroupSummary;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
-import app.conspectus.settings.AiSettingsActivity;
+import app.conspectus.settings.AiSettings;
+import app.conspectus.settings.BackupActions;
+import app.conspectus.settings.SettingsActivity;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
 import java.util.List;
@@ -23,6 +25,7 @@ import java.util.List;
 /** The home screen: paste a link, search, groups, and what was just saved. */
 public final class MainActivity extends Activity {
     private final ReelCards cards = new ReelCards(this, false);
+    private final BackupActions backup = new BackupActions(this, this::refresh);
     private SqliteReels store;
     private LimitBox limitBox;
     private EditText link, search;
@@ -39,11 +42,14 @@ public final class MainActivity extends Activity {
         link = top.findViewById(R.id.link); search = top.findViewById(R.id.search);
         linkMessage = top.findViewById(R.id.linkMessage);
         mosaic = top.findViewById(R.id.mosaic);
-        findViewById(R.id.ai).setOnClickListener(v -> startActivity(new Intent(this, AiSettingsActivity.class)));
+        findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         top.findViewById(R.id.saveLink).setOnClickListener(v -> saveLink());
         link.setOnEditorActionListener((v, action, key) -> { saveLink(); return true; });
         link.addTextChangedListener(new TextChange(() -> linkMessage.setVisibility(View.GONE)));
         search.addTextChangedListener(new TextChange(this::refresh));
+        findViewById(R.id.instagram).setOnClickListener(v -> Instagram.open(this, Instagram.HOME));
+        findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
+        if (state == null && new AiSettings(this).introDue()) startActivity(new Intent(this, WelcomeActivity.class));
     }
 
     /** Everything above the list stays still, unless the screen is too short for that. */
@@ -67,6 +73,8 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
     @Override protected void onDestroy() { super.onDestroy(); limitBox.hide(); }
 
+    @Override protected void onActivityResult(int request, int result, Intent data) { backup.picked(request, result, data); }
+
     @Override public void onBackPressed() {
         if (search.length() > 0) search.setText(""); else super.onBackPressed();
     }
@@ -89,18 +97,19 @@ public final class MainActivity extends Activity {
         boolean searching = !words.isEmpty();
         List<Reel> reels = store.find(null, words);
         cards.show(reels);
-        boolean nothingSaved = reels.isEmpty() && !searching;
+        boolean nothingSaved = reels.isEmpty() && !searching, nothingFound = reels.isEmpty() && searching;
         // While searching, the results get the room.
-        findViewById(R.id.banner).setVisibility(searching ? View.GONE : View.VISIBLE);
-        mosaic.setVisibility(searching ? View.GONE : View.VISIBLE);
+        show(R.id.banner, !searching);
+        show(R.id.search, !nothingSaved);
+        show(R.id.mosaic, !searching && !nothingSaved);
+        show(R.id.heading, !reels.isEmpty());
+        show(R.id.firstReel, nothingSaved);
+        show(R.id.empty, nothingFound);
+        ((TextView) findViewById(R.id.heading)).setText(searching ? R.string.found : R.string.just_saved);
         if (!searching) showGroups(GroupTiles.arrange(store.groups()));
-        TextView heading = findViewById(R.id.heading);
-        heading.setVisibility(reels.isEmpty() ? View.GONE : View.VISIBLE);
-        heading.setText(searching ? R.string.found : R.string.just_saved);
-        findViewById(R.id.empty).setVisibility(reels.isEmpty() ? View.VISIBLE : View.GONE);
-        ((TextView) findViewById(R.id.emptyTitle)).setText(nothingSaved ? R.string.empty_title : R.string.none_title);
-        ((TextView) findViewById(R.id.emptyBody)).setText(nothingSaved ? R.string.empty_body : R.string.none_body);
     }
+
+    private void show(int view, boolean visible) { findViewById(view).setVisibility(visible ? View.VISIBLE : View.GONE); }
 
     private void showGroups(List<GroupSummary> groups) {
         mosaic.removeAllViews();
