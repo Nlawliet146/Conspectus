@@ -26,8 +26,9 @@ public class BackgroundTest {
     }
 
     @Test public void onlyTheNewestIsShownAndTheOnesBetweenAreNotEvenMade() {
-        CountDownLatch typed = new CountDownLatch(1);
-        background.latest(() -> { await(typed); return make("s"); }, shown::add);
+        CountDownLatch started = new CountDownLatch(1), typed = new CountDownLatch(1);
+        background.latest(() -> { started.countDown(); await(typed); return make("s"); }, shown::add);
+        await(started); // or the first one is skipped too, and nothing holds up the second
         background.latest(() -> make("sh"), shown::add);
         background.latest(() -> make("shi"), shown::add);
         typed.countDown();
