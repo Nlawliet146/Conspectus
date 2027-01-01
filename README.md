@@ -86,6 +86,7 @@ the app remembers it for similar reels.
 - Without a Gemini key, covers are read on the phone and not uploaded. Google's ML Kit does this, and sends Google usage and performance figures.
 - With a key, each new reel's caption and its video or cover are sent to Google, together with your group names and
   how you filed earlier reels, so that new ones fit in. On the free plan, Google may use what is sent to improve its products.
+- Asking for a summary sends that one reel to Google again. Nothing is summarized unless you ask.
 - The key is stored encrypted on the phone and is never included in backups.
 
 ## Development
@@ -132,6 +133,7 @@ The reasons behind the main choices, and their limits:
 5. [The app makes the groups](docs/decisions/0005-groups-made-by-the-app.md)
 6. [What keeps saved reels safe](docs/decisions/0006-keeping-reels-safe.md)
 7. [How the app stays smooth on slow phones](docs/decisions/0007-smooth-on-slow-phones.md)
+8. [Summarize a reel only when asked](docs/decisions/0008-summaries-on-request.md)
 
 ### Look
 
