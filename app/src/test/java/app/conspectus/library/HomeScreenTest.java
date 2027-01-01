@@ -1,6 +1,7 @@
 package app.conspectus.library;
 
 import static org.junit.Assert.*;
+import static app.conspectus.ui.BackgroundTest.settle;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -18,6 +19,7 @@ import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.ai.AnalystException;
 import app.conspectus.capture.SaveActivity;
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
@@ -47,7 +49,7 @@ public class HomeScreenTest {
     /** The store outlives a test, as it outlives a screen in the app. */
     @Before public void emptyTheStore() {
         store = SqliteReels.get(RuntimeEnvironment.getApplication());
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         ai().edit().putBoolean("intro_done", true).commit();
     }
 
@@ -59,7 +61,11 @@ public class HomeScreenTest {
         store.save(r);
         return r;
     }
-    private static MainActivity home() { return Robolectric.setupActivity(MainActivity.class); }
+    private static MainActivity home() {
+        MainActivity a = Robolectric.setupActivity(MainActivity.class);
+        settle();
+        return a;
+    }
     private static String text(View v, int id) { return ((TextView) v.findViewById(id)).getText().toString(); }
     private static List<String> tiles(MainActivity a) {
         ViewGroup mosaic = a.findViewById(R.id.mosaic);
@@ -115,6 +121,7 @@ public class HomeScreenTest {
         EditText link = a.findViewById(R.id.link);
         link.setText("look " + LINK + "DAbc_12-x/?igsh=1");
         a.findViewById(R.id.saveLink).performClick();
+        settle();
         assertEquals("", link.getText().toString());
         assertEquals(1, store.find(null, "").size());
         assertEquals(a.getString(R.string.looking), text(card(a, 0), R.id.date));
@@ -134,9 +141,34 @@ public class HomeScreenTest {
         save("Travel", "Shimla"); save("Food", "Momos");
         MainActivity a = home();
         ((EditText) a.findViewById(R.id.search)).setText("shim");
+        settle();
         assertEquals(View.GONE, a.findViewById(R.id.mosaic).getVisibility());
         assertEquals("Shimla", text(card(a, 0), R.id.name));
         assertEquals(1, ((ListView) a.findViewById(R.id.list)).getAdapter().getCount());
+    }
+
+    @Test public void tilesFollowTheLibrary() {
+        save("Travel", "Shimla"); save("Food", "Momos"); save("Tech", "Excel");
+        ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
+        settle();
+        View first = ((ViewGroup) screen.get().findViewById(R.id.mosaic)).getChildAt(0);
+        assertEquals(4, tiles(screen.get()).size());
+        store.deleteGroup("Tech"); store.deleteGroup("Food"); save("Travel", "Manali");
+        screen.pause().resume();
+        settle();
+        assertEquals(Arrays.asList("Travel|Latest: Manali", "To sort|Needs a group", "...|All groups"), tiles(screen.get()));
+        assertSame("updated, not rebuilt", first, ((ViewGroup) screen.get().findViewById(R.id.mosaic)).getChildAt(0));
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land") public void aSearchSurvivesTurningAShortPhone() { aSearchSurvivesTurningThePhone(); }
+    @Test public void aSearchSurvivesTurningThePhone() {
+        save("Travel", "Shimla"); save("Food", "Momos");
+        ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
+        ((EditText) screen.get().findViewById(R.id.search)).setText("shim");
+        screen.recreate();
+        settle();
+        ListView list = screen.get().findViewById(R.id.list);
+        assertEquals(1, list.getAdapter().getCount() - list.getHeaderViewsCount());
     }
 
     @Test @Config(qualifiers = "w640dp-h360dp-land") public void shortScreenScrollsAsAWhole() {
@@ -178,6 +210,8 @@ public class HomeScreenTest {
     @Test public void aGroupIsRenamedAndDeletedFromItsPage() {
         save("Food", "Momos");
         GroupActivity page = Robolectric.buildActivity(GroupActivity.class, new Intent().putExtra(GroupActivity.GROUP, "Food")).setup().get();
+        settle();
+        assertEquals("1", text(page.findViewById(R.id.root), R.id.titleCount));
         page.findViewById(R.id.action).performClick();
         AlertDialog box = (AlertDialog) ShadowDialog.getLatestDialog();
         ((EditText) box.getCurrentFocus()).setText("Street food");

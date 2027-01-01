@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -46,6 +47,7 @@ final class BackupFile {
         zip.putNextEntry(new ZipEntry(LIBRARY));
         zip.write(library);
         zip.closeEntry();
+        zip.setLevel(Deflater.NO_COMPRESSION); // covers are compressed already
         long covered = 0;
         for (int i = 0; i < s.reels.size(); i++) {
             File f = covers.of(s.reels.get(i));

@@ -15,6 +15,7 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.widget.FrameLayout;
 import app.conspectus.R;
+import app.conspectus.ui.Background;
 import app.conspectus.ui.Ui;
 
 /** Photo strips, which look frosted behind the link box if there is one. */
@@ -27,24 +28,57 @@ public final class Banner extends FrameLayout {
     private static final float[] SHADE_STOPS = {0, .28f, .66f, 1};
     private static final int GAP_DP = 2, GLASS_RADIUS_DP = 18, BLUR_DP = 14;
     private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), frosted = new Paint(smooth);
-    private Bitmap strips; // put together once per size
+    private final Background background = new Background();
+    private final Rect all = new Rect();
+    private Strips strips; // null until they are ready
+    /** The last ones made. The tutorial shows the same banner again at nearly every step. */
+    private static Strips shared;
 
     public Banner(Context c, AttributeSet a) { super(c, a); setWillNotDraw(false); }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         if (w == 0 || h == 0) return;
-        strips = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(strips);
+        all.set(0, 0, w, h);
+        boolean glass = findViewById(R.id.linkBox) != null;
+        int bg = getContext().getColor(R.color.bg), density = getResources().getDisplayMetrics().densityDpi;
+        background.cancel(); // what was asked for an earlier size
+        if (shared != null && shared.fits(w, h, glass, bg, density)) { use(shared); return; }
+        // Until the new ones are ready, the old ones are stretched a little, or the plain background shows.
+        background.latest(() -> make(w, h, glass, bg, density), made -> { shared = made; use(made); });
+    }
+
+    private void use(Strips s) {
+        strips = s;
+        frosted.setShader(s.frosted);
+        invalidate();
+    }
+
+    private Strips make(int w, int h, boolean glass, int bg, int density) {
+        Bitmap sharp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(sharp);
         drawPhotos(c, w, h);
         shade(c, w, h);
-        frost();
+        sharp.prepareToDraw();
+        return new Strips(sharp, glass ? frost(sharp) : null, bg, density);
+    }
+
+    /** Static, because the shared ones must not hold on to a closed screen. */
+    private static final class Strips {
+        final Bitmap sharp;
+        final Shader frosted; // null when nothing needs it
+        private final int background, density; // the look and the phone's settings can change them
+        Strips(Bitmap sharp, Shader frosted, int background, int density) { this.sharp = sharp; this.frosted = frosted; this.background = background; this.density = density; }
+        boolean fits(int w, int h, boolean glass, int background, int density) {
+            return sharp.getWidth() == w && sharp.getHeight() == h && (frosted != null || !glass) && this.background == background && this.density == density;
+        }
     }
 
     /** The link box may have grown, and the frosted part has its shape. */
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) { super.onLayout(changed, l, t, r, b); invalidate(); }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawBitmap(strips, 0, 0, null);
+        if (strips == null) return;
+        c.drawBitmap(strips.sharp, null, all, smooth);
         View box = findViewById(R.id.linkBox);
         if (box == null) return;
         int r = Ui.dp(getContext(), GLASS_RADIUS_DP);
@@ -85,7 +119,7 @@ public final class Banner extends FrameLayout {
     }
 
     /** The photos never change, so a shrunken copy stretched back looks blurred without blurring anything on each frame. */
-    private void frost() {
+    private Shader frost(Bitmap strips) {
         int blur = Ui.dp(getContext(), BLUR_DP);
         Bitmap small = strips;
         while (small.getHeight() > strips.getHeight() / blur) small = Bitmap.createScaledBitmap(small, Math.max(1, small.getWidth() / 2), Math.max(1, small.getHeight() / 2), true);
@@ -95,6 +129,6 @@ public final class Banner extends FrameLayout {
         Matrix m = new Matrix();
         m.setScale((float) strips.getWidth() / small.getWidth(), (float) strips.getHeight() / small.getHeight());
         s.setLocalMatrix(m);
-        frosted.setShader(s);
+        return s;
     }
 }

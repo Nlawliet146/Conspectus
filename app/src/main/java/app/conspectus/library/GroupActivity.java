@@ -9,9 +9,10 @@ import android.widget.ListView;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
-import app.conspectus.reels.Reel;
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.sorting.Groups;
+import app.conspectus.ui.Background;
 import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.GroupNameDialog;
 import app.conspectus.ui.TextChange;
@@ -22,6 +23,7 @@ import java.util.List;
 public final class GroupActivity extends Activity {
     static final String GROUP = "group";
     private final ReelCards cards = new ReelCards(this, true);
+    private final Background background = new Background();
     private SqliteReels store;
     private String group;
     private EditText search;
@@ -35,27 +37,35 @@ public final class GroupActivity extends Activity {
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextChange(this::refresh));
         ((ListView) findViewById(R.id.list)).setAdapter(cards);
+        showName();
         showEdit();
     }
 
     @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
+    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); }
 
     private void refresh() {
-        String words = search.getText().toString().trim();
-        List<Reel> reels = store.find(group, words);
+        String words = search.getText().toString().trim(), of = group;
+        background.latest(() -> store.find(of, words), reels -> show(reels, !words.isEmpty()));
+    }
+
+    private void show(List<ListedReel> reels, boolean searching) {
         cards.show(reels);
-        boolean nothing = reels.isEmpty(), searching = !words.isEmpty();
+        boolean nothing = reels.isEmpty();
         // The title counts the whole group, not the search results.
-        if (!searching) showTitle(reels.size());
+        if (!searching) showCount(reels.size());
         findViewById(R.id.empty).setVisibility(nothing ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.emptyTitle)).setText(searching ? R.string.none_title : R.string.no_reels);
         ((TextView) findViewById(R.id.emptyBody)).setText(searching ? R.string.none_body : R.string.group_empty_body);
     }
 
-    private void showTitle(int count) {
+    private void showName() {
         search.setHint(getString(R.string.search_in, group));
         ((TextView) findViewById(R.id.title)).setText(group);
+    }
+
+    private void showCount(int count) {
         TextView number = findViewById(R.id.titleCount);
         number.setText(String.valueOf(count));
         number.setTextColor(GroupColors.tint(this, group));
@@ -78,6 +88,7 @@ public final class GroupActivity extends Activity {
         GroupColors.renamed(this, group, name);
         group = name;
         getIntent().putExtra(GROUP, name); // for when the phone is turned
+        showName();
         search.setText("");
         refresh();
     }

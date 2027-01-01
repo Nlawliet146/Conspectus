@@ -98,8 +98,10 @@ public final class ReelFiler {
         return r == null || !r.waiting() ? null : r;
     }
 
-    private void judge(Reel r, List<String> things) {
-        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned(), reels.groupNames());
+    private void judge(Reel r, List<String> things) { judge(r, things, reels.groupNames()); }
+
+    private void judge(Reel r, List<String> things, GroupNames groups) {
+        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned(), groups);
         r.group = v.group;
         r.tags = v.tags;
         r.check = v.check;
@@ -109,7 +111,7 @@ public final class ReelFiler {
     /** More clues are still to come, so this must not make a new group yet. */
     private void judgeForNow(Reel r) {
         GroupNames now = reels.groupNames();
-        judge(r, Collections.<String>emptyList());
+        judge(r, Collections.<String>emptyList(), now);
         if (!now.exists(r.group)) r.group = Groups.UNSORTED;
     }
 

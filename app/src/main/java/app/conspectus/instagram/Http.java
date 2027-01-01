@@ -13,20 +13,25 @@ public final class Http {
 
     private Http() {}
 
+    /** Close it. The connection then stays open for a moment, because the next request often goes to the same place. */
+    public static final class Body extends FilterInputStream {
+        /** As announced, which may be wrong, or -1. */
+        final long length;
+        Body(InputStream in, long length) { super(in); this.length = length; }
+    }
+
     /** The body, or null when there is nothing at the address. Any other refusal is an error to retry later. */
-    public static InputStream open(String url) throws IOException {
+    public static Body open(String url) throws IOException {
         URL address = new URL(url); // it can come from a page, so it may be anything
         if (!"https".equals(address.getProtocol())) throw new IOException("not an https address");
-        final HttpURLConnection c = (HttpURLConnection) address.openConnection();
+        HttpURLConnection c = (HttpURLConnection) address.openConnection();
         c.setRequestProperty("User-Agent", USER_AGENT);
         c.setRequestProperty("Accept-Language", "en");
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);
         int status = c.getResponseCode();
         if (status == HttpURLConnection.HTTP_OK) {
-            return new FilterInputStream(c.getInputStream()) {
-                @Override public void close() throws IOException { c.disconnect(); super.close(); }
-            };
+            return new Body(c.getInputStream(), c.getContentLengthLong());
         }
         c.disconnect();
         if (status == HttpURLConnection.HTTP_NOT_FOUND || status == HttpURLConnection.HTTP_GONE) return null;

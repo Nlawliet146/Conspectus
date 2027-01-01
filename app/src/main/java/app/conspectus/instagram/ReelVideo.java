@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /** Gets a reel's video when Instagram's public embed offers one, which it does for only some reels. It is kept in memory, never on disk. */
 public final class ReelVideo {
-    private static final int MAX_PAGE = 600000;
+    private static final int MAX_PAGE = 600000, PIECE = 16384;
     private static final int MAX_VIDEO = 13000000; // Gemini takes 20 MB per request, and sending makes it a third larger
     private static final Pattern CODE = Pattern.compile("instagram\\.com/(?:reel|p|tv)/([A-Za-z0-9_-]+)");
     // The embed holds JSON inside a JavaScript string, so quotes and slashes are escaped once or more.
@@ -35,11 +35,12 @@ public final class ReelVideo {
         } catch (java.net.URISyntaxException odd) { return null; }
     }
 
-    private static byte[] read(InputStream from, int max) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        if (from == null) return out.toByteArray();
+    private static byte[] read(Http.Body from, int max) throws IOException {
+        if (from == null) return new byte[0];
+        // With the right size from the start, a video is not copied over and over while it grows.
+        ByteArrayOutputStream out = new ByteArrayOutputStream((int) Math.max(PIECE, Math.min(max, from.length)));
         try (InputStream in = from) {
-            byte[] b = new byte[16384];
+            byte[] b = new byte[PIECE];
             for (int n; out.size() < max && (n = in.read(b)) > 0; ) out.write(b, 0, n);
         }
         return out.toByteArray();

@@ -21,7 +21,12 @@ public final class Sorter {
     /** People mark where a reel was filmed with this emoji. */
     private static final String PIN = "\uD83D\uDCCD";
     private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
+    private static final Pattern LINK = Pattern.compile("https?://\\S+"), ACCOUNT = Pattern.compile("@[\\w.]+"), APOSTROPHE = Pattern.compile("(?<=\\p{L})['\u2019](?=\\p{L})"),
+        SRI_LANKA = Pattern.compile("\\bsri lanka\\b"), ROAD_TRIP = Pattern.compile("\\broad trip\\b"), BETWEEN_WORDS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
+    private static final int MIN_PLACE_START = 5, LONGEST_PLACE = longest(Groups.PLACES), LONGEST_WORD = longest(Groups.WORD_GROUP.keySet());
     private Sorter() {}
+
+    private static int longest(Collection<String> words) { int n = 0; for (String w : words) n = Math.max(n, w.length()); return n; }
 
     public static final class Guess {
         public final String group, name, tags;
@@ -169,17 +174,20 @@ public final class Sorter {
     static List<String> words(String text) {
         List<String> out = new ArrayList<String>();
         if (text == null) return out;
-        String clean = splitHashtags(text).replaceAll("https?://\\S+", " ").replaceAll("@[\\w.]+", " ").toLowerCase(Locale.ROOT)
-            .replaceAll("(?<=\\p{L})['\u2019](?=\\p{L})", "")
-            .replace("アニメ", " アニメ ").replace("漫画", " 漫画 ") // Japanese has no spaces
-            .replaceAll("\\bsri lanka\\b", "srilanka").replaceAll("\\broad trip\\b", "roadtrip");
-        for (String w : clean.split("[^\\p{L}\\p{M}\\p{N}]+")) {
-            if (w.isEmpty()) continue;
-            // Hashtags run words together: "shimladiaries" is still about Shimla.
-            for (String p : Groups.PLACES) if (p.length() > 4 && !p.equals("india") && w.length() > p.length() && w.startsWith(p)) { w = p; break; }
-            out.add(w);
-        }
+        String clean = ACCOUNT.matcher(LINK.matcher(splitHashtags(text)).replaceAll(" ")).replaceAll(" ").toLowerCase(Locale.ROOT);
+        clean = APOSTROPHE.matcher(clean).replaceAll("").replace("アニメ", " アニメ ").replace("漫画", " 漫画 "); // Japanese has no spaces
+        clean = ROAD_TRIP.matcher(SRI_LANKA.matcher(clean).replaceAll("srilanka")).replaceAll("roadtrip");
+        for (String w : BETWEEN_WORDS.split(clean)) if (!w.isEmpty()) out.add(placeAtStart(w));
         return out;
+    }
+
+    /** Hashtags run words together: "shimladiaries" is still about Shimla. */
+    private static String placeAtStart(String word) {
+        for (int n = Math.min(LONGEST_PLACE, word.length() - 1); n >= MIN_PLACE_START; n--) {
+            String start = word.substring(0, n);
+            if (Groups.PLACES.contains(start) && !start.equals("india")) return start;
+        }
+        return word;
     }
 
     /** "#avengersdoomsday" says avengers. Only for hashtags, because "trainer" is no train. */
@@ -187,12 +195,20 @@ public final class Sorter {
         Matcher m = HASHTAG.matcher(text);
         StringBuffer out = new StringBuffer();
         while (m.find()) {
-            String tag = m.group(1).toLowerCase(Locale.ROOT), start = "";
-            if (!Groups.WORD_GROUP.containsKey(tag)) for (String w : Groups.WORD_GROUP.keySet())
-                if (w.length() >= MIN_KNOWN_START && w.length() > start.length() && tag.startsWith(w)) start = w;
-            m.appendReplacement(out, Matcher.quoteReplacement("#" + (start.isEmpty() ? m.group(1) : start)));
+            m.appendReplacement(out, Matcher.quoteReplacement("#" + knownStart(m.group(1))));
         }
         return m.appendTail(out).toString();
+    }
+
+    /** The longest known word that the hashtag starts with, or the hashtag as it is. */
+    private static String knownStart(String hashtag) {
+        String tag = hashtag.toLowerCase(Locale.ROOT);
+        if (Groups.WORD_GROUP.containsKey(tag)) return hashtag;
+        for (int n = Math.min(LONGEST_WORD, tag.length() - 1); n >= MIN_KNOWN_START; n--) {
+            String start = tag.substring(0, n);
+            if (Groups.WORD_GROUP.containsKey(start)) return start;
+        }
+        return hashtag;
     }
 
     /** Words worth remembering when the user corrects the group. */

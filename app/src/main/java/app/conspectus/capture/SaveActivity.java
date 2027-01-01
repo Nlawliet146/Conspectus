@@ -21,6 +21,7 @@ import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
+import app.conspectus.sorting.GroupNames;
 import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Sorter;
 import app.conspectus.ui.FlowLayout;
@@ -32,6 +33,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +42,10 @@ import java.util.UUID;
 public final class SaveActivity extends Activity {
     public static final String REEL_ID = "id";
     private SqliteReels store;
+    // Read once, because every typed letter needs them.
     private Map<String, Map<String, Integer>> learned;
+    private GroupNames groups;
+    private static final int MAX_FRAME = 480; // pixels, more than the small picture needs
     private static final long KEEP_FREE = 200_000_000; // bytes; a full phone could not save anything any more
     private Reel reel;                 // the row being edited, or a new one
     /** What the fields held when an existing reel was opened, to tell what the user changed. Null for a new one. */
@@ -56,7 +61,7 @@ public final class SaveActivity extends Activity {
         setContentView(R.layout.save);
         Ui.prepare(this);
         store = SqliteReels.get(this);
-        learned = store.learned();
+        learned = store.learned(); groups = store.groupNames();
         note = findViewById(R.id.note); name = findViewById(R.id.name); tags = findViewById(R.id.tags); link = findViewById(R.id.link);
         status = findViewById(R.id.status); save = findViewById(R.id.save);
 
@@ -142,7 +147,7 @@ public final class SaveActivity extends Activity {
 
     private void suggest() {
         if (filling) return;
-        Sorter.Guess g = Sorter.guess(note.getText().toString(), learned, store.groupNames());
+        Sorter.Guess g = Sorter.guess(note.getText().toString(), learned, groups);
         filling = true;
         if (!nameTyped && (!g.name.isEmpty() || reel.id == 0)) name.setText(g.name);
         if (!tagsTyped) tags.setText(g.tags);
@@ -153,7 +158,7 @@ public final class SaveActivity extends Activity {
     private void showGroups() {
         FlowLayout box = findViewById(R.id.groups);
         box.removeAllViews();
-        List<String> all = store.allGroups();
+        List<String> all = new ArrayList<>(groups.all());
         if (!all.contains(group)) all.add(group);
         for (String g : all) {
             int fill = GroupColors.fill(this, g);
@@ -170,7 +175,9 @@ public final class SaveActivity extends Activity {
 
     private void addGroup(String typed) {
         String g = store.addGroup(typed);
-        if (g != null) pick(g);
+        if (g == null) return;
+        groups = store.groupNames();
+        pick(g);
     }
 
     private void askDelete() {
@@ -271,7 +278,7 @@ public final class SaveActivity extends Activity {
         MediaMetadataRetriever m = new MediaMetadataRetriever();
         try {
             m.setDataSource(to.getPath());
-            Bitmap f = m.getFrameAtTime(1000000);
+            Bitmap f = m.getScaledFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, MAX_FRAME, MAX_FRAME);
             if (f != null) Pictures.saveSmall(f, store.pictureFile(picture));
         } catch (RuntimeException | IOException noPicture) {
             store.pictureFile(picture).delete();
