@@ -9,10 +9,13 @@ import android.os.Build;
 import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.EditText;
 import android.widget.TextView;
 
 public final class Ui {
+    private static final int MAX_TYPED_LINES = 3;
     private static final float LARGE_TEXT = 1.5f;
     private Ui() {}
     /** Used until the app or the user finds something better. */
@@ -29,7 +32,16 @@ public final class Ui {
         View root = a.findViewById(R.id.root), back = a.findViewById(R.id.back);
         root.setBackground(new CrissCross(a.getColor(R.color.bg), a.getColor(R.color.texture), a.getResources().getDisplayMetrics().density));
         if (back != null) back.setOnClickListener(v -> a.finish());
+        wrapTyping(root);
         fitSystemBars(root);
+    }
+
+    /** Long text in a one-line field goes on to the next line instead of sliding sideways. Enter still does not add a line. */
+    public static void wrapTyping(View v) {
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) wrapTyping(((ViewGroup) v).getChildAt(i));
+        if (!(v instanceof EditText) || !((EditText) v).isSingleLine()) return;
+        ((EditText) v).setHorizontallyScrolling(false);
+        ((EditText) v).setMaxLines(MAX_TYPED_LINES);
     }
 
     /** Android 15+ draws apps behind the system bars, so keep content clear of them and the keyboard. */

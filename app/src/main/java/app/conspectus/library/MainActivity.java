@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
         store = SqliteReels.get(this);
         limitBox = new LimitBox(this);
         View top = addTop();
+        Ui.wrapTyping(top);
         link = top.findViewById(R.id.link); search = top.findViewById(R.id.search);
         linkMessage = top.findViewById(R.id.linkMessage);
         mosaic = top.findViewById(R.id.mosaic);
