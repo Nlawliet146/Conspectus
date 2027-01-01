@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Tall screens: the full design. -->
 <resources>
-    <bool name="pin_home_top">true</bool>
     <dimen name="banner_height">224dp</dimen>
     <dimen name="link_box_top">76dp</dimen>
+    <dimen name="link_message_top">140dp</dimen>
     <dimen name="tile_row">86dp</dimen>
 </resources>

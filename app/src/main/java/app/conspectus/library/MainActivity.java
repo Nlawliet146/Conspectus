@@ -3,10 +3,13 @@ package app.conspectus.library;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import app.conspectus.R;
@@ -25,6 +28,8 @@ import java.util.List;
 
 /** The home screen: paste a link, search, groups, and what was just saved. */
 public final class MainActivity extends Activity {
+    /** Shorter screens than this one scroll as a whole. Larger text needs a taller screen. */
+    private static final int PINNED_FROM_DP = 740;
     private final ReelCards cards = new ReelCards(this, false);
     private final BackupActions backup = new BackupActions(this, this::refresh);
     private SqliteReels store;
@@ -44,6 +49,8 @@ public final class MainActivity extends Activity {
         link = top.findViewById(R.id.link); search = top.findViewById(R.id.search);
         linkMessage = top.findViewById(R.id.linkMessage);
         mosaic = top.findViewById(R.id.mosaic);
+        // In the middle it would run into Settings.
+        if (Ui.largeText(this)) ((FrameLayout.LayoutParams) findViewById(R.id.appName).getLayoutParams()).gravity = Gravity.START | Gravity.CENTER_VERTICAL;
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         top.findViewById(R.id.saveLink).setOnClickListener(v -> saveLink());
         link.setOnEditorActionListener((v, action, key) -> { saveLink(); return true; });
@@ -62,11 +69,12 @@ public final class MainActivity extends Activity {
             .setNegativeButton(R.string.not_now, null).show();
     }
 
-    /** Everything above the list stays still, unless the screen is too short for that. */
+    /** Everything above the list stays still, unless that would leave too little room for the reels. */
     private View addTop() {
         ListView list = findViewById(R.id.list);
         ViewGroup pinned = findViewById(R.id.pinnedTop);
-        boolean pin = getResources().getBoolean(R.bool.pin_home_top);
+        Configuration screen = getResources().getConfiguration();
+        boolean pin = screen.screenHeightDp >= PINNED_FROM_DP * Math.max(1, screen.fontScale);
         View top = getLayoutInflater().inflate(R.layout.home_top, pin ? pinned : list, false);
         if (pin) pinned.addView(top); else list.addHeaderView(top, null, false);
         list.setAdapter(cards);
@@ -133,7 +141,7 @@ public final class MainActivity extends Activity {
     }
 
     private View addTile() {
-        View tile = getLayoutInflater().inflate(R.layout.tile, mosaic, false);
+        View tile = GroupTiles.inflate(this, mosaic);
         mosaic.addView(tile);
         return tile;
     }

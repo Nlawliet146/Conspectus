@@ -31,5 +31,7 @@ public class GroupColorsTest {
         int anime = GroupColors.fill(app, "Anime");
         GroupColors.fill(app, "Meme");
         assertEquals(anime, GroupColors.fill(app, "Anime"));
+        GroupColors.renamed(app, "Anime", "Cartoons");
+        assertEquals(anime, GroupColors.fill(app, "Cartoons"));
     }
 }
