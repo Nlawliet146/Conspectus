@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Conspectus</string>
+    <string name="share_label">Save to Conspectus</string>
+    <string name="search_hint">Search your reels</string>
+    <string name="add_reel">Add reel</string>
+    <string name="empty_title">No reels yet</string>
+    <string name="empty_body">In Instagram, open a reel, tap the share arrow, then choose Share to… and pick Conspectus. You can also copy a reel link and tap Add reel.</string>
+    <string name="none_title">Nothing found</string>
+    <string name="none_body">Try a shorter word, or choose All to search every group.</string>
+    <string name="all">All</string>
+    <string name="save_title">Save reel</string>
+    <string name="edit_title">Edit reel</string>
+    <string name="link_label">Instagram link</string>
+    <string name="link_hint">Paste the reel link</string>
+    <string name="note_label">What is it about?</string>
+    <string name="note_hint">e.g. going to Shimla in winter</string>
+    <string name="group_label">Group</string>
+    <string name="name_label">Name</string>
+    <string name="name_hint">Filled in from your words</string>
+    <string name="new_group">New group</string>
+    <string name="save">Save reel</string>
+    <string name="save_changes">Save changes</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_ask">Delete this reel from Conspectus?</string>
+    <string name="delete_body">It stays on Instagram. A video copy saved in Conspectus is deleted too.</string>
+    <string name="edit">Edit</string>
+    <string name="add">Add</string>
+    <string name="bad_link">That is not an Instagram reel link. Copy the link from the reel and paste it here.</string>
+    <string name="need_link">Paste an Instagram reel link first.</string>
+    <string name="already">You saved this reel before. Saving updates it.</string>
+    <string name="video_wait">Copying the video…</string>
+    <string name="video_ready">Video saved with this reel</string>
+    <string name="video_fail">The video could not be copied. Check free space, then share it again.</string>
+    <string name="no_open">No app on this phone can open the link.</string>
+    <string name="saved_to">Saved to %1$s: %2$s</string>
+    <string name="already_other">Another saved reel already uses this link.</string>
+    <string name="untitled">Untitled reel</string>
+</resources>

@@ -1,0 +1,123 @@
+package app.conspectus;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.format.DateUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public final class MainActivity extends Activity {
+    private Store store;
+    private EditText search;
+    private String group; // null shows all
+    private List<Reel> reels = new ArrayList<Reel>();
+    private final Rows rows = new Rows();
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.main);
+        Ui.fitSystemBars(this);
+        store = Store.get(this);
+        if (state != null) group = state.getString("group");
+        search = findViewById(R.id.search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable e) { refresh(); }
+        });
+        ListView list = findViewById(R.id.list);
+        list.setAdapter(rows);
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) { open(reels.get(pos)); }
+        });
+        findViewById(R.id.add).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, SaveActivity.class)); }
+        });
+    }
+
+    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putString("group", group); }
+
+    private void refresh() {
+        Map<String, Integer> counts = store.groupCounts();
+        if (group != null && !counts.containsKey(group)) group = null;
+        LinearLayout chips = findViewById(R.id.chips);
+        chips.removeAllViews();
+        int total = 0;
+        for (int n : counts.values()) total += n;
+        addChip(chips, getString(R.string.all) + "  " + total, null);
+        for (Map.Entry<String, Integer> g : counts.entrySet())
+            addChip(chips, Sorter.emoji(g.getKey()) + " " + g.getKey() + "  " + g.getValue(), g.getKey());
+        findViewById(R.id.chipScroll).setVisibility(total == 0 ? View.GONE : View.VISIBLE);
+
+        reels = store.find(group, search.getText().toString());
+        rows.notifyDataSetChanged();
+        findViewById(R.id.empty).setVisibility(reels.isEmpty() ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.emptyTitle)).setText(total == 0 ? R.string.empty_title : R.string.none_title);
+        ((TextView) findViewById(R.id.emptyBody)).setText(total == 0 ? R.string.empty_body : R.string.none_body);
+    }
+
+    private void addChip(LinearLayout chips, String label, final String value) {
+        TextView t = Ui.chip(this, label, value == null ? group == null : value.equals(group));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { group = value; refresh(); }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMarginEnd(Ui.dp(this, 8));
+        chips.addView(t, p);
+    }
+
+    private void open(Reel r) {
+        if (r.url == null) {
+            startActivity(new Intent(this, PlayerActivity.class).putExtra("video", r.video));
+            return;
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(r.url));
+        try {
+            startActivity(new Intent(view).setPackage("com.instagram.android"));
+        } catch (ActivityNotFoundException noInstagram) {
+            try { startActivity(view); }
+            catch (ActivityNotFoundException none) { Toast.makeText(this, R.string.no_open, Toast.LENGTH_LONG).show(); }
+        }
+    }
+
+    private final class Rows extends BaseAdapter {
+        @Override public int getCount() { return reels.size(); }
+        @Override public Object getItem(int i) { return reels.get(i); }
+        @Override public long getItemId(int i) { return reels.get(i).id; }
+        @Override public View getView(int i, View v, ViewGroup parent) {
+            if (v == null) v = getLayoutInflater().inflate(R.layout.row, parent, false);
+            final Reel r = reels.get(i);
+            ((TextView) v.findViewById(R.id.name)).setText(r.name);
+            ((TextView) v.findViewById(R.id.meta)).setText(r.group + " · " + DateUtils.formatDateTime(MainActivity.this, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
+            ((TextView) v.findViewById(R.id.tile)).setText(Sorter.emoji(r.group));
+            ImageView thumb = v.findViewById(R.id.thumb);
+            boolean has = r.video != null && store.thumbFile(r.video).exists();
+            thumb.setVisibility(has ? View.VISIBLE : View.GONE);
+            thumb.setImageBitmap(has ? BitmapFactory.decodeFile(store.thumbFile(r.video).getPath()) : null);
+            View edit = v.findViewById(R.id.edit);
+            edit.setContentDescription(getString(R.string.edit) + " " + r.name);
+            edit.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View b) { startActivity(new Intent(MainActivity.this, SaveActivity.class).putExtra("id", r.id)); }
+            });
+            return v;
+        }
+    }
+}
