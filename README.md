@@ -81,8 +81,8 @@ You need Android 12 or newer. Conspectus is not on Google Play, so you install i
   and in Android's own backup if that is on.
 - The app never asks for your Instagram login. It reads only what Instagram shows publicly, so private reels can't be named automatically.
 - Without a Gemini key, covers are read on the phone and not uploaded. Google's ML Kit does this, and sends Google usage and performance figures.
-- With a key, each new reel's caption and its video or cover are sent to Google, together with your group names and recent
-  corrections so that new reels fit in. On the free plan, Google may use what is sent to improve its products.
+- With a key, each new reel's caption and its video or cover are sent to Google, together with your group names and
+  how you filed earlier reels, so that new ones fit in. On the free plan, Google may use what is sent to improve its products.
 - The key is stored encrypted on the phone and is never included in backups.
 
 ## Development
