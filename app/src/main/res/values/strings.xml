@@ -8,7 +8,7 @@
     <string name="edit_title">Edit reel</string>
     <string name="link_label">Instagram link</string>
     <string name="link_hint">Paste the reel link</string>
-    <string name="note_label">What is it about?</string>
+    <string name="note_label">Title</string>
     <string name="note_hint">e.g. going to Shimla in winter</string>
     <string name="group_label">Group</string>
     <string name="name_label">Name</string>
@@ -89,7 +89,7 @@
     <string name="look_dark">Dark</string>
     <string name="credits">Photo credits</string>
     <!-- The licence of these photos asks for the photographer, the source and the licence to be shown. -->
-    <string name="credits_body">These photos on the home screen are from Flickr, under the <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> licence, and were cropped to fit:\n\nMountain: <a href="https://www.flickr.com/photos/christoph_koch/5127241330/">Christoph Koch</a>\nRamen bowl: <a href="https://www.flickr.com/photos/naotakem/16826010729">Naotake Murayama</a>\nRamen eggs: <a href="https://www.flickr.com/photos/craightonmiller/8407623248">Craighton Miller</a>\nCircuit: <a href="https://www.flickr.com/photos/tico24/16063683">tico_24</a>\nConcert: <a href="https://www.flickr.com/photos/bayanaa-kofuku/4289877445">B. Bayanaa</a>\n\nFont: Big Shoulders Display, SIL Open Font License 1.1</string>
+    <string name="credits_body">These photos on the home screen are from Flickr, under the <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> licence. They were cropped to fit, and some were enlarged:\n\nMountain: <a href="https://www.flickr.com/photos/christoph_koch/5127241330/">Christoph Koch</a>\nRamen bowl: <a href="https://www.flickr.com/photos/naotakem/16826010729">Naotake Murayama</a>\nRamen eggs: <a href="https://www.flickr.com/photos/craightonmiller/8407623248">Craighton Miller</a>\nCircuit: <a href="https://www.flickr.com/photos/tico24/16063683">tico_24</a>\nConcert: <a href="https://www.flickr.com/photos/bayanaa-kofuku/4289877445">B. Bayanaa</a>\n\nFont: Big Shoulders Display, SIL Open Font License 1.1</string>
     <string name="welcome_body">Share a reel from Instagram. It gets a short name and the right group, so you can find it again.</string>
     <string name="start">Get started</string>
     <string name="restore_reels">Restore my reels</string>

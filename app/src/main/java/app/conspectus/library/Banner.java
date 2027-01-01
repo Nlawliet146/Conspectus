@@ -93,7 +93,7 @@ public final class Banner extends FrameLayout {
         for (int i = 0; i < photos.length; i++) {
             float x = i * (width + gap);
             RectF to = new RectF(x, 0, x + width, h);
-            Bitmap photo = BitmapFactory.decodeResource(getResources(), photos[i]);
+            Bitmap photo = photo(photos[i], to);
             c.drawBitmap(photo, middle(photo, to), to, smooth);
             photo.recycle();
             tint.setColor(getContext().getColor(TINTS[i]));
@@ -102,9 +102,22 @@ public final class Banner extends FrameLayout {
         }
     }
 
+    /** The photos are large enough for the tallest strips. Shrinking them a lot while drawing would look rough, so most of it happens here. */
+    private Bitmap photo(int id, RectF strip) {
+        BitmapFactory.Options how = new BitmapFactory.Options();
+        how.inJustDecodeBounds = true;
+        BitmapFactory.decodeResource(getResources(), id, how);
+        how.inJustDecodeBounds = false;
+        how.inSampleSize = Integer.highestOneBit(Math.max(1, (int) (1 / scale(how.outWidth, how.outHeight, strip))));
+        return BitmapFactory.decodeResource(getResources(), id, how);
+    }
+
+    /** From a photo's size to the smallest one that fills the strip. */
+    private static float scale(int width, int height, RectF strip) { return Math.max(strip.width() / width, strip.height() / height); }
+
     /** The largest part of the photo that has the strip's shape. */
     private static Rect middle(Bitmap photo, RectF strip) {
-        float scale = Math.max(strip.width() / photo.getWidth(), strip.height() / photo.getHeight());
+        float scale = scale(photo.getWidth(), photo.getHeight(), strip);
         int w = Math.round(strip.width() / scale), h = Math.round(strip.height() / scale);
         int x = (photo.getWidth() - w) / 2, y = (photo.getHeight() - h) / 2;
         return new Rect(x, y, x + w, y + h);
