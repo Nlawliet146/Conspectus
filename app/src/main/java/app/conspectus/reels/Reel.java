@@ -18,7 +18,7 @@ public final class Reel {
     /** The clues disagree or look like spam, so the user should have a look. */
     public boolean check;
     public long savedAt;
-    /** Sorted by the phone only because the AI limit was reached, so the AI should still have a look. */
+    /** Sorted by the phone only because the AI did not answer, so the AI should still have a look. */
     boolean askAiLater;
     /** How often reading the caption was tried, or NO_LOOKUP when there is nothing left to read. */
     int tries = NO_LOOKUP;

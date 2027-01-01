@@ -38,7 +38,8 @@ import java.util.UUID;
 
 /** Reads the captions and covers of newly shared reels in the background. Waits for a connection if the phone is offline. */
 public final class LookupJob extends JobService {
-    private static final int JOB = 1, JOB_AFTER_LIMIT = 2;
+    private static final int JOB = 1, JOB_TRY_AI_AGAIN = 2;
+    private static final long SOON_MS = 30 * 60 * 1000, LATER_MS = 2 * 60 * 60 * 1000, MARGIN_MS = 60 * 1000;
     private static final String TAG = "ConspectusLookup";
     private static final int MAX_CORRECTIONS = 40;
     private static Runnable onChange;
@@ -60,16 +61,29 @@ public final class LookupJob extends JobService {
         s.schedule(b.build());
     }
 
-    private static void startAfter(Context c, long time) {
-        c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB_AFTER_LIMIT, new ComponentName(c, LookupJob.class))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(Math.max(0, time - System.currentTimeMillis())).build());
+    /**
+     * One reel that missed the AI goes first. If the AI answers it, the others follow.
+     * Called when the user opens the app, and by a timer while the AI is out.
+     */
+    public static void tryAiAgain(Context c) {
+        AiSettings settings = new AiSettings(c);
+        if (!settings.connected() || settings.analyst() == null) return;
+        SqliteReels.get(c).askAiNow(1);
+        start(c);
+    }
+
+    private void tryAiAgainLater() {
+        long now = System.currentTimeMillis(), ends = settings.limitEndsAt();
+        long wait = ends == 0 ? SOON_MS : Math.min(LATER_MS, ends - now + MARGIN_MS);
+        getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB_TRY_AI_AGAIN, new ComponentName(this, LookupJob.class))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(wait).build());
     }
 
     /** Called on the main thread each time a reel has been looked up; null to stop. */
     public static void onChange(Runnable r) { onChange = r; }
 
     @Override public boolean onStartJob(JobParameters p) {
-        if (p.getJobId() == JOB_AFTER_LIMIT) { SqliteReels.get(this).askAiNow(); start(this); return false; }
+        if (p.getJobId() == JOB_TRY_AI_AGAIN) { tryAiAgain(this); return false; }
         work(p, new HashSet<Long>());
         return true;
     }
@@ -130,7 +144,7 @@ public final class LookupJob extends JobService {
         if (answer != null) used = filer.analysed(r.id, answer, picture);
         else {
             CoverClues seen = cover == null ? CoverClues.NONE : readOnPhone(cover);
-            used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.limitEndsAt() != 0);
+            used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.out());
         }
         store.deleteFiles(null, used ? r.picture : picture); // the one that is not in use
     }
@@ -168,19 +182,22 @@ public final class LookupJob extends JobService {
         long start = System.currentTimeMillis();
         Analysis a = ai.analyse(e);
         Log.i(TAG, "AI answered in " + (System.currentTimeMillis() - start) + " ms");
+        if (settings.out()) SqliteReels.get(this).askAiNow(Integer.MAX_VALUE);
         settings.answered();
+        LimitNotice.clear(this);
         return a;
     }
 
     private void aiFailed(AnalystException e) {
         Log.w(TAG, "AI gave no answer, " + e.getMessage());
+        boolean alreadyLimited = settings.limitEndsAt() != 0;
         settings.failed(e.reason);
-        if (e.reason == AnalystException.Reason.KEY_REFUSED) ai = null; // no point in asking again in this run
-        if (e.reason != AnalystException.Reason.LIMIT_REACHED) return;
-        ai = null; // so this happens once per day, not once per reel
-        startAfter(this, settings.limitEndsAt());
-        // On screen, the open list shows the warning itself.
-        if (!ConspectusApp.onScreen()) LimitNotice.post(this, settings.limitEndsAt(), getPackageManager().getLaunchIntentForPackage(getPackageName()));
+        if (e.reason == AnalystException.Reason.KEY_REFUSED || e.reason == AnalystException.Reason.LIMIT_REACHED) ai = null; // no point in asking again in this run
+        if (e.reason == AnalystException.Reason.KEY_REFUSED) return;
+        tryAiAgainLater();
+        // One notification per limit, not per reel. On screen, the open list shows the warning itself.
+        if (e.reason == AnalystException.Reason.LIMIT_REACHED && !alreadyLimited && !ConspectusApp.onScreen())
+            LimitNotice.post(this, getPackageManager().getLaunchIntentForPackage(getPackageName()));
     }
 
     /** The models take a while to load, so only when they are needed. */

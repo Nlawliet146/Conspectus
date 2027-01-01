@@ -54,7 +54,7 @@
     <string name="ai_on">Connected to Gemini.</string>
     <string name="ai_checking">Checking the key…</string>
     <string name="ai_refused">Google refused this key. Check it, or create a new one. Reels are sorted on this phone.</string>
-    <string name="ai_limit">Connected, but the free limit is reached. Reels are sorted on this phone until it resets.</string>
+    <string name="ai_limit">Connected, but the free limit is reached. Reels are sorted on this phone for now.</string>
     <string name="ai_unavailable">Gemini could not be reached. Try again later. Reels are sorted on this phone meanwhile.</string>
     <string name="ai_need_key">Paste your Gemini key first.</string>
     <string name="ai_not_saved">This phone could not store the key safely, so it was not saved.</string>

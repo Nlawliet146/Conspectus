@@ -97,9 +97,9 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         for (Reel r : query("url IS NOT NULL AND tries >= 0", null)) if (r.waiting()) out.add(0, r);
         return out;
     }
-    /** Puts the reels that missed the AI back in the queue. */
-    public void askAiNow() {
-        getWritableDatabase().execSQL("UPDATE reels SET tries=0, ai_later=0 WHERE ai_later=1");
+    /** Puts up to this many of the reels that missed the AI back in the queue, newest first. */
+    public void askAiNow(int max) {
+        getWritableDatabase().execSQL("UPDATE reels SET tries=0, ai_later=0 WHERE id IN (SELECT id FROM reels WHERE ai_later=1 ORDER BY saved_at DESC LIMIT " + max + ")");
     }
 
     /** Every group a reel can go to: the built-in ones and the user's own. */

@@ -21,7 +21,9 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** The user's AI key, encrypted with a key that never leaves the phone. Not part of any backup (see res/xml). */
 public final class AiSettings {
-    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed";
+    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed", LIMITED_AT = "limited_at";
+    /** Google's reset time is only an expectation, so a new try now and then decides. */
+    private static final long TRY_AGAIN_MS = 10 * 60 * 1000;
     private static final String STORE = "AndroidKeyStore", ALIAS = "conspectus-ai", CIPHER = "AES/GCM/NoPadding";
     private static final int IV_BYTES = 12, TAG_BITS = 128;
     private final SharedPreferences prefs;
@@ -30,14 +32,22 @@ public final class AiSettings {
 
     public boolean connected() { return prefs.contains(SAVED_KEY); }
 
-    /** The AI to ask, or null when none is connected, its key was refused or its limit is used up. */
+    /** The AI to ask, or null when none is connected, its key was refused or its limit was reached minutes ago. */
     public Analyst analyst() {
-        if (problem() == AnalystException.Reason.KEY_REFUSED || limitEndsAt() != 0) return null;
+        if (problem() == AnalystException.Reason.KEY_REFUSED || !worthAsking()) return null;
         String key = read();
         return key == null ? null : analystFor(key);
     }
 
-    /** When the free requests start again, in milliseconds, or 0 when the limit is not reached. */
+    private boolean worthAsking() {
+        long ago = System.currentTimeMillis() - prefs.getLong(LIMITED_AT, 0);
+        return limitEndsAt() == 0 || ago < 0 || ago >= TRY_AGAIN_MS;
+    }
+
+    /** True when the AI is connected but did not answer last time, for a reason that passes. */
+    public boolean out() { return connected() && problem() != null && problem() != AnalystException.Reason.KEY_REFUSED; }
+
+    /** When the free requests are expected to start again, in milliseconds, or 0 when the limit is not reached. */
     public long limitEndsAt() {
         long ends = prefs.getLong(LIMIT_ENDS, 0);
         return connected() && ends > System.currentTimeMillis() ? ends : 0;
@@ -45,7 +55,7 @@ public final class AiSettings {
 
     static Analyst analystFor(String key) { return new GeminiAnalyst(GeminiAnalyst.GOOGLE, key, Groups.UNSORTED); }
 
-    /** Like limitEndsAt, but 0 once the user has dismissed the warning. */
+    /** Not 0 while the warning should show: the limit is reached and the user has not dismissed it. The time itself is a guess, so never show it. */
     public long limitNotice() { return prefs.getLong(DISMISSED, 0) == prefs.getLong(LIMIT_ENDS, 0) ? 0 : limitEndsAt(); }
 
     /** Keeps the warning away until the limit is next reached. */
@@ -62,7 +72,11 @@ public final class AiSettings {
 
     public void failed(AnalystException.Reason r) {
         SharedPreferences.Editor e = prefs.edit().putString(PROBLEM, r.name());
-        if (r == AnalystException.Reason.LIMIT_REACHED) e.putLong(LIMIT_ENDS, FreeLimit.resetAfter(System.currentTimeMillis()));
+        if (r == AnalystException.Reason.LIMIT_REACHED) {
+            long now = System.currentTimeMillis();
+            e.putLong(LIMITED_AT, now);
+            if (limitEndsAt() == 0) e.putLong(LIMIT_ENDS, FreeLimit.resetAfter(now));
+        }
         e.apply();
     }
 

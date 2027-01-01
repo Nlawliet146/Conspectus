@@ -17,6 +17,8 @@ The video is held in memory for that one request and never written to the phone.
 
 ## When the free limit runs out
 
-Google's daily limit starts again at midnight in California. Until then the phone sorts new reels. The user gets one notification
+Google's documents say the daily limit starts again at midnight in California, but don't guarantee it. So the app never
+shows that time and points to the user's limits page instead. A real answer from Gemini is the proof: the app tries one waiting reel every two hours, just after the expected time,
+and when the user opens the app. A refusal that names no daily limit is treated as a passing problem, without a warning. Meanwhile the phone sorts new reels. The user gets one notification
 if the app is closed, or a warning box if it is open. Afterwards Gemini looks again at the reels that ended in **Check** or **To sort**,
 unless the user edited them.
