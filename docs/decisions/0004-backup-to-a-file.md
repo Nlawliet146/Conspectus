@@ -13,4 +13,7 @@
 - **Delete backup** deletes the file and stops automatic backups. Uninstalling the app leaves the file where it is.
 - An automatic update never replaces the file with an empty library, or after the library was found damaged. It is tried
   again after a failure, a restart of the phone, or a change made while it ran.
+- Android's picker can open on the phone's own Downloads, so Settings says how to get to Drive, and warns while the file is only on the phone.
+- Restoring does not turn backup on for the new phone, because the old phone may still write to that file. Settings says so.
+- When automatic updates have given up, the home screen says so until it is fixed.
 - Android's built-in backup stays on as an extra.

@@ -1,10 +1,13 @@
 package app.conspectus.capture;
 
 import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.reels.ListedReel;
@@ -20,6 +23,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -122,5 +126,26 @@ public class SaveActivityTest {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         try { SaveActivity.copy(endless, out, 1_000_000); fail(); } catch (java.io.IOException expected) { }
         assertTrue(out.size() <= 1_000_000);
+    }
+
+    @Test public void backAsksOnlyWhenSomethingWouldBeLost() {
+        ActivityController<SaveActivity> a = edit();
+        view(a, R.id.back).performClick();
+        assertTrue("nothing changed", a.get().isFinishing());
+
+        a = edit();
+        view(a, R.id.name).setText("My own name");
+        view(a, R.id.back).performClick();
+        assertFalse(a.get().isFinishing());
+        AlertDialog ask = (AlertDialog) ShadowDialog.getLatestDialog();
+        ask.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertFalse("keep editing", a.get().isFinishing());
+
+        a.get().onBackPressed();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("discarded", a.get().isFinishing());
+        assertEquals("Reel", store.byId(reel.id).name);
     }
 }

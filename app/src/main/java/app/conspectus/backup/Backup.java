@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Keeps a copy of the library in one file, where the user chose, and brings it back.
@@ -26,8 +27,10 @@ import java.util.Map;
  */
 public final class Backup {
     public static final String TYPE = "application/zip", FILE_NAME = "Conspectus backup.zip";
-    private static final String PREFS = "backup", FILE = "file", SAVED_AT = "saved_at", FAILED = "failed", DUE = "due", RETRIES = "retries";
+    private static final String PREFS = "backup", FILE = "file", SAVED_AT = "saved_at", FAILED = "failed", DUE = "due", RETRIES = "retries", RESTORED = "restored";
     private static final int MAX_RETRIES = 5;
+    /** Android's own storage, as opposed to an app such as Google Drive. */
+    private static final Set<String> ON_PHONE = Set.of("com.android.externalstorage.documents", "com.android.providers.downloads.documents");
     private static final Object CHANGES = new Object();
     private static long changes;
     private static final int READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
@@ -40,6 +43,15 @@ public final class Backup {
 
     /** True when the app could not update the file by itself, so the user should back up again. */
     public static boolean failed(Context c) { return prefs(c).getBoolean(FAILED, false); }
+
+    /** True when the app has given up updating the file by itself. A single failure is normal, for example without a connection. */
+    public static boolean stopped(Context c) { return on(c) && failed(c) && prefs(c).getInt(RETRIES, 0) > MAX_RETRIES; }
+
+    /** True when reels came from a backup but this phone has no backup of its own yet. */
+    public static boolean restoredOnly(Context c) { return !on(c) && prefs(c).getBoolean(RESTORED, false); }
+
+    /** True when the file would be lost together with the phone. */
+    public static boolean onlyOnPhone(Context c) { return on(c) && ON_PHONE.contains(Uri.parse(prefs(c).getString(FILE, "")).getAuthority()); }
 
     /**
      * Saves the library, and from then on keeps that file up to date in the background if its storage allows it.
@@ -165,6 +177,7 @@ public final class Backup {
                 });
             }
             store.damageSettled();
+            prefs(c).edit().putBoolean(RESTORED, true).apply();
             LookupJob.start(c); // for reels that were saved before their caption was read
             return added[0];
         } catch (RuntimeException e) {

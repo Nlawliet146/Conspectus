@@ -60,6 +60,7 @@ public final class SaveActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.save);
         Ui.prepare(this);
+        findViewById(R.id.back).setOnClickListener(v -> onBackPressed());
         store = SqliteReels.get(this);
         learned = store.learned(); groups = store.groupNames();
         note = findViewById(R.id.note); name = findViewById(R.id.name); tags = findViewById(R.id.tags); link = findViewById(R.id.link);
@@ -178,6 +179,20 @@ public final class SaveActivity extends Activity {
         if (g == null) return;
         groups = store.groupNames();
         pick(g);
+    }
+
+    @Override public void onBackPressed() {
+        if (!changed()) { super.onBackPressed(); return; }
+        new AlertDialog.Builder(this).setTitle(R.string.discard_ask)
+            .setNegativeButton(R.string.keep_editing, null)
+            .setPositiveButton(R.string.discard, (d, w) -> finish()).show();
+    }
+
+    /** True when leaving would lose something that the user typed or picked. */
+    private boolean changed() {
+        if (openedName == null) return groupPicked || nameTyped || tagsTyped;
+        return !typed(name).equals(openedName) || !typed(tags).equals(openedTags) || !typed(note).equals(openedNote)
+            || !group.equals(openedGroup) || !typed(link).equals(reel.url == null ? "" : reel.url);
     }
 
     private void askDelete() {

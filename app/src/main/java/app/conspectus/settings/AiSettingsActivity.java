@@ -38,7 +38,6 @@ public final class AiSettingsActivity extends Activity {
         welcome = getIntent().getBooleanExtra(WELCOME, false);
         ((TextView) findViewById(R.id.title)).setText(welcome ? R.string.welcome_title : R.string.ai_title);
         findViewById(R.id.back).setVisibility(welcome ? View.GONE : View.VISIBLE);
-        findViewById(R.id.skip).setVisibility(welcome ? View.VISIBLE : View.GONE);
         settings = new AiSettings(this);
         key = findViewById(R.id.key);
         state = findViewById(R.id.state);
@@ -46,6 +45,7 @@ public final class AiSettingsActivity extends Activity {
         findViewById(R.id.remove).setOnClickListener(v -> { settings.remove(); show(); });
         findViewById(R.id.make).setOnClickListener(v -> openKeyPage());
         findViewById(R.id.skip).setOnClickListener(v -> finish());
+        findViewById(R.id.done).setOnClickListener(v -> finish());
         show();
     }
 
@@ -58,9 +58,14 @@ public final class AiSettingsActivity extends Activity {
         boolean on = settings.connected();
         // On the first visit, "Not connected" would only read as a fault.
         if (on || !welcome) tell(state(settings)); else state.setVisibility(View.GONE);
-        findViewById(R.id.remove).setVisibility(on && !welcome ? View.VISIBLE : View.GONE);
-        ((TextView) findViewById(R.id.skip)).setText(on ? R.string.done : R.string.skip);
+        show(R.id.remove, on && !welcome);
+        show(R.id.skip, !on && welcome);
+        boolean finished = on && welcome; // nothing is left to do here but go on
+        show(R.id.done, finished);
+        for (int step : new int[]{R.id.make, R.id.keyLabel, R.id.key, R.id.connect}) show(step, !finished);
     }
+
+    private void show(int view, boolean visible) { findViewById(view).setVisibility(visible ? View.VISIBLE : View.GONE); }
 
     private void tell(int message) { state.setText(message); state.setVisibility(View.VISIBLE); }
 
