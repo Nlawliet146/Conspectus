@@ -77,7 +77,7 @@ final class BackupFile {
             .put("check", r.check).put("savedAt", r.savedAt).put("editedAt", r.editedAt).put("waiting", r.waiting()));
         JSONObject learned = new JSONObject();
         for (Map.Entry<String, Map<String, Integer>> w : s.learned.entrySet()) learned.put(w.getKey(), new JSONObject(w.getValue()));
-        return new JSONObject().put("app", APP).put("version", VERSION).put("reels", reels).put("groups", new JSONArray(s.groups)).put("learned", learned);
+        return new JSONObject().put("app", APP).put("version", VERSION).put("reels", reels).put("groups", new JSONArray(s.groups)).put("learned", learned).put("renamed", new JSONObject(s.renamed));
     }
 
     private static Saved parse(JSONObject o) throws JSONException, IOException {
@@ -88,6 +88,8 @@ final class BackupFile {
         if (reels.length() > MAX_REELS) throw new IOException("too many reels");
         for (int i = 0; i < reels.length(); i++) s.reels.add(reel(reels.getJSONObject(i)));
         for (int i = 0; i < groups.length(); i++) s.groups.add(cut(groups.getString(i), MAX_GROUP));
+        JSONObject renamed = o.optJSONObject("renamed"); // missing in the first backups
+        if (renamed != null) for (Iterator<String> was = renamed.keys(); was.hasNext(); ) { String name = was.next(); s.renamed.put(cut(name, MAX_GROUP), cut(renamed.getString(name), MAX_GROUP)); }
         JSONObject learned = o.getJSONObject("learned");
         for (Iterator<String> words = learned.keys(); words.hasNext(); ) {
             String word = words.next();

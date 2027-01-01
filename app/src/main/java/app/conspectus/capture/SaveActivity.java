@@ -134,7 +134,7 @@ public final class SaveActivity extends Activity {
 
     private void suggest() {
         if (filling) return;
-        Sorter.Guess g = Sorter.guess(note.getText().toString(), learned);
+        Sorter.Guess g = Sorter.guess(note.getText().toString(), learned, store.groupNames());
         filling = true;
         if (!nameTyped && (!g.name.isEmpty() || reel.id == 0)) name.setText(g.name);
         if (!tagsTyped) tags.setText(g.tags);

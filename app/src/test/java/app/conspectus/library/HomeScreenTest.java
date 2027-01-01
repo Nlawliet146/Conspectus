@@ -72,8 +72,8 @@ public class HomeScreenTest {
         for (int i = 0; i < 3; i++) save("Travel", "Trip " + i);
         for (int i = 0; i < 2; i++) save("Tech", "Excel " + i);
         Reel doubtful = save("Food", "Dosa"); doubtful.check = true; store.save(doubtful);
-        save("Home", "Plants"); save("Music", "Guitar");
-        assertEquals(Arrays.asList("Travel|Latest: Trip 2", "To sort|All sorted", "Food|1 to check", "Tech|Excel 1", "Music|Guitar", "...|1 more group"), tiles(home()));
+        save("Home", "Plants"); save("Music", "Guitar"); save(Groups.UNSORTED, "Odd");
+        assertEquals(Arrays.asList("Travel|Latest: Trip 2", "To sort|Needs a group", "Food|1 to check", "Tech|Excel 1", "Music|Guitar", "...|1 more group"), tiles(home()));
     }
 
     @Test public void withoutReelsTheHomeScreenShowsHowToStart() {
@@ -160,9 +160,8 @@ public class HomeScreenTest {
         assertNull(ShadowDialog.getLatestDialog());
     }
 
-    @Test public void everyBuiltInGroupHasItsOwnColour() {
+    @Test public void toSortIsLastSoItsColourIsNeverBorrowed() {
         List<String> coloured = Arrays.asList(RuntimeEnvironment.getApplication().getResources().getStringArray(R.array.group_names));
-        assertTrue(coloured.containsAll(Groups.builtIn()));
         assertEquals(Groups.UNSORTED, coloured.get(coloured.size() - 1));
     }
 }

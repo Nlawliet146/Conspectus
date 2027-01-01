@@ -53,7 +53,7 @@ public final class GroupActivity extends Activity {
         findViewById(R.id.empty).setVisibility(nothing ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.emptyTitle)).setText(searching ? R.string.none_title : R.string.no_reels);
         ((TextView) findViewById(R.id.emptyBody)).setText(searching ? R.string.none_body : R.string.group_empty_body);
-        boolean own = !Groups.builtIn().contains(group) && !group.equals(Groups.UNSORTED);
+        boolean own = !group.equals(Groups.UNSORTED);
         findViewById(R.id.remove).setVisibility(nothing && !searching && own ? View.VISIBLE : View.GONE);
     }
 

@@ -20,7 +20,7 @@ public class GeminiAnalystTest {
     private Analysis ask() throws AnalystException {
         server.enqueue(new MockResponse().setResponseCode(status).setBody(reply));
         return new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort")
-            .analyse(new Evidence("Snow ❄", new byte[]{1, 2, 3}, null, Arrays.asList("Travel", "To sort"), Collections.singletonList("zumba: Dance")));
+            .analyse(new Evidence("Snow ❄", new byte[]{1, 2, 3}, null, Arrays.asList("Travel"), Collections.singletonList("zumba: Dance")));
     }
     private static String answer(String json) throws org.json.JSONException {
         return new JSONObject().put("candidates", Collections.singletonList(new JSONObject().put("content", new JSONObject()
@@ -37,7 +37,7 @@ public class GeminiAnalystTest {
         RecordedRequest sent = server.takeRequest();
         assertEquals("k3y", sent.getHeader("x-goog-api-key"));
         String asked = sent.getBody().readUtf8();
-        assertTrue(asked.contains("\"AQID\"") && asked.contains("zumba: Dance") && asked.contains("Snow ❄"));
+        assertTrue(asked.contains("\"AQID\"") && asked.contains("The user's groups: Travel") && asked.contains("zumba: Dance") && asked.contains("Snow ❄"));
     }
     @Test public void sendsTheWholeVideo() throws Exception {
         byte[] video = new byte[100001];
@@ -51,8 +51,11 @@ public class GeminiAnalystTest {
         assertArrayEquals(video, Base64.getDecoder().decode(parts.getJSONObject(1).getJSONObject("inlineData").getString("data")));
         assertEquals("MEDIA_RESOLUTION_LOW", sent.getJSONObject("generationConfig").getString("mediaResolution"));
     }
-    @Test public void unknownGroupAndLowConfidenceAreDoubtful() throws Exception {
-        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Invented\",\"tags\":[],\"confidence\":1}");
+    @Test public void noGroupAndLowConfidenceAreDoubtful() throws Exception {
+        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Anime\",\"tags\":[],\"confidence\":1}");
+        assertEquals("Anime", ask().group);
+        assertFalse(ask().unsure);
+        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"\",\"tags\":[],\"confidence\":1}");
         assertEquals("To sort", ask().group);
         assertTrue(ask().unsure);
         reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Travel\",\"tags\":[],\"confidence\":0.3}");

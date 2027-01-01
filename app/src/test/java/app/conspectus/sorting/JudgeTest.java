@@ -9,7 +9,7 @@ public class JudgeTest {
     private static final String SPAM = "Japan makes footstep electricity! Engineers in Tokyo developed floor tiles that generate power.";
 
     private static void decides(String expected, String caption, String cover, String... things) {
-        Verdict v = Judge.decide(caption, cover, Arrays.asList(things), null);
+        Verdict v = Judge.decide(caption, cover, Arrays.asList(things), null, GroupNames.NONE);
         assertEquals(expected, v.group + " | " + v.name + (v.check ? " | check" : ""));
     }
     @Test public void agreeing() {
@@ -32,6 +32,11 @@ public class JudgeTest {
         decides("To sort |  | check", SPAM, "");
         decides("Fitness | Abs Workout Beginners | check", SPAM, "Abs workout for beginners");
         decides("Food |  | check", SPAM, "", "Food", "Cuisine");
+    }
+    @Test public void memesAreKnownByHowTheyStart() {
+        decides("Meme | Tell Home Boys Texted | check", "", "POV: you tell your home boys\nthat a girl texted you");
+        decides("Art | Art Commissions Open | check", "Art commissions are open", "POV: you tell your home boys\nthat a girl texted you");
+        decides("Travel | Stuck Shimla Trip | check", "", "POV: you're stuck in Shimla");
     }
     @Test public void nothingUseful() { decides("To sort | ", "", ""); decides("To sort | ", "\uD83D\uDE0D", "", "Person", "Sky"); }
     @Test public void spotsSpamButNotOrdinaryCaptions() {
