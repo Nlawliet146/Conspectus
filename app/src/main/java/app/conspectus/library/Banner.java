@@ -30,7 +30,9 @@ public final class Banner extends FrameLayout {
     private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), frosted = new Paint(smooth);
     private final Background background = new Background();
     private final Rect all = new Rect();
-    private Bitmap strips; // put together once per size, null until then
+    private Strips strips; // null until they are ready
+    /** The last ones made. The tutorial shows the same banner again at nearly every step. */
+    private static Strips shared;
 
     public Banner(Context c, AttributeSet a) { super(c, a); setWillNotDraw(false); }
 
@@ -38,24 +40,36 @@ public final class Banner extends FrameLayout {
         if (w == 0 || h == 0) return;
         all.set(0, 0, w, h);
         boolean glass = findViewById(R.id.linkBox) != null;
+        int bg = getContext().getColor(R.color.bg), density = getResources().getDisplayMetrics().densityDpi;
+        background.cancel(); // what was asked for an earlier size
+        if (shared != null && shared.fits(w, h, glass, bg, density)) { use(shared); return; }
         // Until the new ones are ready, the old ones are stretched a little, or the plain background shows.
-        background.latest(() -> new Strips(w, h, glass), made -> {
-            strips = made.sharp;
-            frosted.setShader(made.frosted);
-            invalidate();
-        });
+        background.latest(() -> make(w, h, glass, bg, density), made -> { shared = made; use(made); });
     }
 
-    private final class Strips {
+    private void use(Strips s) {
+        strips = s;
+        frosted.setShader(s.frosted);
+        invalidate();
+    }
+
+    private Strips make(int w, int h, boolean glass, int bg, int density) {
+        Bitmap sharp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(sharp);
+        drawPhotos(c, w, h);
+        shade(c, w, h);
+        sharp.prepareToDraw();
+        return new Strips(sharp, glass ? frost(sharp) : null, bg, density);
+    }
+
+    /** Static, because the shared ones must not hold on to a closed screen. */
+    private static final class Strips {
         final Bitmap sharp;
         final Shader frosted; // null when nothing needs it
-        Strips(int w, int h, boolean glass) {
-            sharp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(sharp);
-            drawPhotos(c, w, h);
-            shade(c, w, h);
-            sharp.prepareToDraw();
-            frosted = glass ? frost(sharp) : null;
+        private final int background, density; // the look and the phone's settings can change them
+        Strips(Bitmap sharp, Shader frosted, int background, int density) { this.sharp = sharp; this.frosted = frosted; this.background = background; this.density = density; }
+        boolean fits(int w, int h, boolean glass, int background, int density) {
+            return sharp.getWidth() == w && sharp.getHeight() == h && (frosted != null || !glass) && this.background == background && this.density == density;
         }
     }
 
@@ -64,7 +78,7 @@ public final class Banner extends FrameLayout {
 
     @Override protected void onDraw(Canvas c) {
         if (strips == null) return;
-        c.drawBitmap(strips, null, all, smooth);
+        c.drawBitmap(strips.sharp, null, all, smooth);
         View box = findViewById(R.id.linkBox);
         if (box == null) return;
         int r = Ui.dp(getContext(), GLASS_RADIUS_DP);
