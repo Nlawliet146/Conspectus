@@ -34,9 +34,15 @@ public class JudgeTest {
         decides("Food |  | check", SPAM, "", "Food", "Cuisine");
     }
     @Test public void memesAreKnownByHowTheyStart() {
-        decides("Meme | Tell Home Boys Texted | check", "", "POV: you tell your home boys\nthat a girl texted you");
-        decides("Art | Art Commissions Open | check", "Art commissions are open", "POV: you tell your home boys\nthat a girl texted you");
+        decides("Meme | You tell your home boys | check", "", "POV: you tell your home boys\nthat a girl texted you");
+        decides("Art | You tell your home boys | check", "Art commissions are open", "POV: you tell your home boys\nthat a girl texted you");
         decides("Travel | Stuck Shimla Trip | check", "", "POV: you're stuck in Shimla");
+    }
+    /** Real reels the owner sent. */
+    @Test public void theOwnersReels() {
+        decides("Movies | When Doom changes your height | check", "#avengerssecretwars #marvel #avengersdoomsday #mcu #steverogers", "When Do\u09E6om changes your height from5'3 to 6'3\nmarried to prime Megan Fox with");
+        decides("Anime | Happy New Year", "\uD83C\uDF86 HAPPY NEW YEAR \u2728\n\nSPRINKLES\n\n\u65B0\u5E74\u30A2\u30CB\u30E1\u30A8\u30C7\u30A3\u30C3\u30C8", "");
+        decides("Anime | Doraiman Vs Saitama", "Doraiman vs Saitama\uD83D\uDE2E\n\nCartoon Network", "");
     }
     @Test public void nothingUseful() { decides("To sort | ", "", ""); decides("To sort | ", "\uD83D\uDE0D", "", "Person", "Sky"); }
     @Test public void spotsSpamButNotOrdinaryCaptions() {
