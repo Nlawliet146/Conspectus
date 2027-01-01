@@ -70,7 +70,7 @@
     <string name="to_check">%1$d to check</string>
     <string name="needs_group">Needs a group</string>
     <string name="no_reels">No reels yet</string>
-    <string name="more"><big><big>...</big></big></string>
+    <string name="more"><big>...</big></string>
     <plurals name="more_groups"><item quantity="one">%1$d more group</item><item quantity="other">%1$d more groups</item></plurals>
     <plurals name="reels"><item quantity="one">%1$d reel</item><item quantity="other">%1$d reels</item></plurals>
     <string name="group_empty_body">Tap Edit on a reel and choose this group, and it will show up here.</string>
