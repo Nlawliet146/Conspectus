@@ -92,23 +92,33 @@ public final class LessonActivity extends Activity {
         if (lesson.over() || lit == null || lit.getWidth() == 0 || card.getHeight() == 0) return;
         if (!scrolled) { scrolled = true; lit.requestRectangleOnScreen(new Rect(0, 0, lit.getWidth(), lit.getHeight()), true); }
 
-        int edge = Ui.dp(this, step.action == Step.Action.READ ? READ_EDGE_DP : LIT_EDGE_DP), gap = Ui.dp(this, CARD_GAP_DP), margin = Ui.dp(this, MARGIN_DP), height = stage.getHeight();
-        RectF area = placeOf(lit);
-        area.inset(-edge, -edge);
-        int needed = card.getHeight() + gap + margin;
+        int gap = Ui.dp(this, CARD_GAP_DP), margin = Ui.dp(this, MARGIN_DP), height = stage.getHeight();
+        int needed = card.getHeight() + gap + margin, lowest = height - card.getHeight();
+        RectF area = litArea(step, lit);
+        if (height - area.bottom < needed && area.top < needed) {
+            // No room on either side, such as with the keyboard open. Asking for more than fits scrolls the part to the top.
+            lit.requestRectangleOnScreen(new Rect(0, 0, lit.getWidth(), height), true);
+            area = litArea(step, lit);
+        }
+
         boolean below = height - area.bottom >= needed, above = !below && area.top >= needed;
-        float top = below ? area.bottom + gap : above ? area.top - gap - card.getHeight() : Math.max(0, height - margin - card.getHeight());
+        float top = below ? area.bottom + gap : above ? area.top - gap - card.getHeight() : area.bottom <= lowest ? area.bottom : Math.max(0, lowest - margin);
         // A part that leaves no room for the card is lit up to the card, or as a whole when the card must lie on it.
-        if (!below && !above && step.screen != Step.Screen.REEL && top - gap > area.top) area.bottom = Math.min(area.bottom, top - gap);
-        card.setY(top);
+        if (top < area.bottom && !above && step.screen != Step.Screen.REEL && top - gap > area.top) area.bottom = Math.min(area.bottom, top - gap);
+        card.setY(stage.getTop() + top); // the card is placed in the root, which has the status bar above the stage
         spotlight.light(area, step.action == Step.Action.TAP, step.action == Step.Action.TYPE);
     }
 
-    private RectF placeOf(View v) {
+    /** Where the lit part is on the stage, with a little room around it. */
+    private RectF litArea(Step step, View v) {
+        int edge = Ui.dp(this, step.action == Step.Action.READ ? READ_EDGE_DP : LIT_EDGE_DP);
         int[] at = new int[2], from = new int[2];
         v.getLocationInWindow(at);
         stage.getLocationInWindow(from);
-        return new RectF(at[0] - from[0], at[1] - from[1], at[0] - from[0] + v.getWidth(), at[1] - from[1] + v.getHeight());
+        RectF area = new RectF(0, 0, v.getWidth(), v.getHeight());
+        area.offset(at[0] - from[0], at[1] - from[1]);
+        area.inset(-edge, -edge);
+        return area;
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
