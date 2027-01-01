@@ -1,6 +1,7 @@
 package app.conspectus.library;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -31,6 +32,7 @@ public final class MainActivity extends Activity {
     private EditText link, search;
     private TextView linkMessage;
     private MosaicLayout mosaic;
+    private boolean toldDamaged;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -52,6 +54,14 @@ public final class MainActivity extends Activity {
         if (state == null && new AiSettings(this).introDue()) startActivity(new Intent(this, WelcomeActivity.class));
     }
 
+    /** Shown at every start until it is settled, because automatic backups wait for it. */
+    private void tellDamaged() {
+        toldDamaged = true;
+        new AlertDialog.Builder(this).setTitle(R.string.damaged_title).setMessage(R.string.damaged_body)
+            .setPositiveButton(R.string.restore, (d, w) -> backup.pickWhatToRestore())
+            .setNegativeButton(R.string.not_now, null).show();
+    }
+
     /** Everything above the list stays still, unless the screen is too short for that. */
     private View addTop() {
         ListView list = findViewById(R.id.list);
@@ -67,6 +77,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); });
         refresh();
+        if (store.damaged() && !toldDamaged) tellDamaged(); // found by reading, so not before refresh
         limitBox.update();
         if (!store.waiting().isEmpty()) LookupJob.start(this);
     }

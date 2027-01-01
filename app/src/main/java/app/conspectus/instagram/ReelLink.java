@@ -5,8 +5,9 @@ import java.util.regex.Pattern;
 
 /** Finds an Instagram reel or post link in shared text and strips tracking parts. */
 public final class ReelLink {
+    // Real codes have 11 to about 40 characters. The limit keeps made-up endless links out of the library.
     private static final Pattern LINK = Pattern.compile(
-        "(?<![\\w.@/-])(?:https?://)?(?:www\\.|m\\.)?instagram\\.com/((?:[A-Za-z0-9_.]+/)?(?:share/)?(?:reel|reels|p|tv)|share)/(?!audio/|reel/|p/)([A-Za-z0-9_-]{5,})",
+        "(?<![\\w.@/-])(?:https?://)?(?:www\\.|m\\.)?instagram\\.com/((?:[A-Za-z0-9_.]+/)?(?:share/)?(?:reel|reels|p|tv)|share)/(?!audio/|reel/|p/)([A-Za-z0-9_-]{5,100})(?![A-Za-z0-9_-])",
         Pattern.CASE_INSENSITIVE);
 
     private ReelLink() {}

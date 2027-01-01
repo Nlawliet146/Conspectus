@@ -18,7 +18,8 @@ public final class ConspectusApp extends Application implements Application.Acti
     @Override public void onCreate() {
         super.onCreate();
         registerActivityLifecycleCallbacks(this);
-        SqliteReels.get(this).onChange(() -> BackupJob.soon(this));
+        SqliteReels.get(this).onChange(() -> BackupJob.libraryChanged(this));
+        BackupJob.start(this); // a restart of the phone forgets planned jobs
     }
 
     // The share step shows nothing, so the user is still in Instagram.

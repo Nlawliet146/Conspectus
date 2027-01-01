@@ -2,6 +2,7 @@ package app.conspectus.reels;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -23,6 +24,7 @@ import java.util.UUID;
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
     private static SqliteReels instance;
+    private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged";
     private final Context app;
     private volatile Runnable changed = () -> {};
 
@@ -31,7 +33,20 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return instance;
     }
 
-    private SqliteReels(Context c) { super(c, "reels.db", null, 4); app = c; }
+    private SqliteReels(Context c) { super(c, FILE, null, 4, db -> setAside(c, db)); app = c; }
+
+    /** Android would delete a damaged database. This keeps it, out of Android's own backups, and the app goes on with a new one. */
+    private static void setAside(Context c, SQLiteDatabase db) {
+        if (db.isOpen()) db.close(); // while it is being opened, Android goes on with this same object
+        File kept = new File(c.getNoBackupFilesDir(), FILE + ".damaged-" + System.currentTimeMillis());
+        for (String part : new String[]{"", "-journal", "-wal", "-shm"}) new File(db.getPath() + part).renameTo(new File(kept + part));
+        prefs(c).edit().putBoolean(DAMAGED, true).commit();
+    }
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    /** True after the saved reels were found damaged, until the user restored or made a backup. What is here now is not the whole library. */
+    public boolean damaged() { return prefs(app).getBoolean(DAMAGED, false); }
+    public void damageSettled() { prefs(app).edit().remove(DAMAGED).apply(); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0)");
@@ -60,10 +75,15 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     /** Everything a backup keeps. Reels without a link are only a video file, which a backup leaves out. */
     public Saved toSave() {
         Saved s = new Saved();
-        s.reels.addAll(query("url IS NOT NULL", null));
-        s.groups.addAll(ownGroups());
-        s.renamed.putAll(renamed());
-        s.learned.putAll(learned());
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction(); // all of it from the same moment
+        try {
+            s.reels.addAll(query("url IS NOT NULL", null));
+            s.groups.addAll(ownGroups());
+            s.renamed.putAll(renamed());
+            s.learned.putAll(learned());
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
         return s;
     }
 
@@ -82,10 +102,10 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
                 if (mine == null) added++;
                 else if (mine.olderThan(saved)) { saved.id = mine.id; saved.video = mine.video; saved.picture = mine.picture; }
                 else continue;
-                save(saved);
+                write(saved);
                 if (saved.picture == null) withoutCover.put(i, saved);
             }
-            for (String g : s.groups) addGroup(g);
+            for (String g : s.groups) insertGroup(g);
             for (Map.Entry<String, String> g : s.renamed.entrySet()) db.execSQL("INSERT OR IGNORE INTO renamed VALUES(?,?)", new Object[]{g.getKey(), g.getValue()});
             for (Map.Entry<String, Map<String, Integer>> w : s.learned.entrySet()) for (Map.Entry<String, Integer> g : w.getValue().entrySet()) {
                 db.execSQL("INSERT OR IGNORE INTO learned VALUES(?,?,0)", new Object[]{w.getKey(), g.getKey()});
@@ -94,6 +114,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        changed.run();
         return added;
     }
 
@@ -114,11 +135,13 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return new File(dir, name);
     }
 
-    @Override public void save(Reel r) {
+    @Override public void save(Reel r) { write(r); changed.run(); }
+
+    /** Tells nobody, because a change must only be announced once it is final. */
+    private void write(Reel r) {
         if (r.savedAt == 0) r.savedAt = System.currentTimeMillis();
         if (r.id == 0) r.id = getWritableDatabase().insertOrThrow("reels", null, row(r));
         else getWritableDatabase().update("reels", row(r), "id=?", new String[]{"" + r.id});
-        changed.run();
     }
 
     @Override public boolean saveIfWaiting(Reel r) {
@@ -131,13 +154,14 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            save(r);
+            write(r);
             for (String w : words) {
                 db.execSQL("INSERT OR IGNORE INTO learned VALUES(?,?,0)", new Object[]{w, r.group});
                 db.execSQL("UPDATE learned SET votes=votes+1 WHERE word=? AND grp=?", new Object[]{w, r.group});
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        changed.run();
     }
 
     private static ContentValues row(Reel r) {
@@ -245,6 +269,11 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
 
     /** @return the group's name, which is the existing one if only capitals differ, or null when nothing was typed */
     public String addGroup(String typed) {
+        String name = insertGroup(typed);
+        if (name != null) changed.run();
+        return name;
+    }
+    private String insertGroup(String typed) {
         String name = GroupNames.tidy(typed);
         if (name.isEmpty()) return null;
         for (String g : allGroups()) if (g.equalsIgnoreCase(name)) return g;
@@ -299,6 +328,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     /** Only removes a group that the user made and that has no reels. */
     public void removeGroup(String name) {
         getWritableDatabase().execSQL("DELETE FROM groups WHERE name=? AND NOT EXISTS(SELECT 1 FROM reels WHERE grp=?)", new Object[]{name, name});
+        changed.run();
     }
 
     @Override public Map<String, Map<String, Integer>> learned() {

@@ -112,5 +112,8 @@
     <string name="restoring">Restoring your reels…</string>
     <plurals name="restored"><item quantity="one">%1$d reel restored</item><item quantity="other">%1$d reels restored</item></plurals>
     <string name="restored_none">All reels from this backup are already here.</string>
+    <string name="damaged_title">Saved reels damaged</string>
+    <string name="damaged_body">This phone could not read your saved reels, so the app started a new list. Restore your backup to get them back.\n\nYour backup file will not be changed until then. If you have no backup, make one in Settings and this message will stop.</string>
+    <string name="not_now">Not now</string>
     <string name="restore_failed">This file is not a Conspectus backup, or it could not be read.</string>
 </resources>

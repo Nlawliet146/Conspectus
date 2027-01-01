@@ -71,6 +71,16 @@ public class ReelFilerTest {
         assertFalse(filer.coverRead(r.id, "late", Collections.emptyList(), "a.jpg", false));
     }
 
+    @Test public void aSecondLookWithoutTheCoverKeepsTheFirst() {
+        Reel r = filer.share(null, "https://www.instagram.com/reel/DAbc12345/", "Reel").reel;
+        filer.coverRead(r.id, "Paneer recipe", Collections.emptyList(), "a.jpg", true);
+        Reel again = reels.byId(r.id);
+        again.wantCaption();
+        reels.save(again);
+        filer.coverRead(r.id, "", Collections.emptyList(), null, false);
+        assertEquals("Paneer recipe", reels.byId(r.id).coverText);
+        assertEquals("a.jpg", reels.byId(r.id).picture);
+    }
     @Test public void onlyDoubtfulReelsGoToTheAiAfterItsLimit() {
         Reel clear = filer.share(null, LINK, "x").reel;
         filer.captionRead(clear.id, "Snow in Shimla", true);

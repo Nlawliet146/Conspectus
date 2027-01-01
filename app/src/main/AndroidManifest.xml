@@ -12,6 +12,7 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:hasFragileUserData="true"
         android:dataExtractionRules="@xml/backup_new"
         android:supportsRtl="true">
         <activity android:name=".library.MainActivity" android:exported="true"

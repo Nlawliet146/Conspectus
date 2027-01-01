@@ -56,4 +56,22 @@ public class SqliteReelsTest {
         assertTrue(store.learned().isEmpty());
         assertEquals("Funny", store.groupNames().fit("funny"));
     }
+
+    @Test public void theFirstVersionsLibraryUpgradesWhole() {
+        java.io.File file = new java.io.File(store.getReadableDatabase().getPath()); // the store outlives one test's folders
+        store.close();
+        android.database.sqlite.SQLiteDatabase.deleteDatabase(file);
+        try (android.database.sqlite.SQLiteDatabase old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)) {
+            old.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL)");
+            old.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
+            old.execSQL("INSERT INTO reels VALUES(7, 'https://www.instagram.com/reel/DAbc12345/', NULL, NULL, 'Shimla Trip', 'Travel', 'note', 'snow', 'cover', 0, -1, 5)");
+            old.execSQL("INSERT INTO learned VALUES('snow', 'Travel', 2)");
+            old.setVersion(1);
+        }
+        Reel r = store.byId(7);
+        assertEquals("Shimla Trip|Travel|note|snow|cover|5", String.join("|", r.name, r.group, r.note, r.tags, r.coverText, "" + r.savedAt));
+        assertEquals(Collections.singletonMap("Travel", 2), store.learned().get("snow"));
+        assertFalse(store.damaged());
+        store.deleteGroup("Travel"); // forgets its words too
+    }
 }

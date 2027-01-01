@@ -57,6 +57,22 @@ public class BackupFileTest {
         refused(zip("library.json", "{\"app\":\"Conspectus\",\"version\":1,\"reels\":[{\"url\":\"https://example.com/reel/a/\"}],\"groups\":[],\"learned\":{}}"));
     }
 
+    @Test public void oddValuesAreMadeHarmless() throws IOException {
+        Saved[] got = new Saved[1];
+        BackupFile.read(new ByteArrayInputStream(zip("library.json", "{\"app\":\"Conspectus\",\"version\":1,\"reels\":[{\"url\":\"https://www.instagram.com/reel/DAbc12345/\",\"name\":\"n\",\"group\":\" \",\"tags\":\"\",\"note\":\"\","
+            + "\"coverText\":\"\",\"check\":false,\"savedAt\":9000000000000000,\"editedAt\":9000000000000000,\"waiting\":false}],\"groups\":[],\"learned\":{\"w\":{\"g\":-5}}}")), x -> got[0] = x, (i, b) -> {});
+        Reel r = got[0].reels.get(0);
+        assertEquals("To sort", r.group);
+        assertTrue(r.savedAt <= System.currentTimeMillis() && r.editedAt <= System.currentTimeMillis());
+        assertEquals(Collections.singletonMap("g", 0), got[0].learned.get("w"));
+    }
+
+    @Test public void aBackupTooLargeToRestoreIsNotCalledSaved() {
+        Saved s = new Saved();
+        for (int i = 0; i <= 50_000; i++) s.reels.add(reel("DAbc_" + i, "Snow"));
+        try { BackupFile.write(new ByteArrayOutputStream(), s, r -> null); fail(); } catch (IOException expected) { }
+    }
+
     @Test public void aTruncatedFileFails() throws IOException {
         Saved s = new Saved();
         s.reels.add(reel("DAbc_12-x", "Snow"));

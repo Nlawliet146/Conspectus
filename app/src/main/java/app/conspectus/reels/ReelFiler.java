@@ -12,7 +12,6 @@ import java.util.List;
 
 /** The rules for saving a reel: from a share, from its caption, or as the user edited it. */
 public final class ReelFiler {
-    private static final int MAX_NOTE = 2000;
     private final ReelRepository reels;
 
     public ReelFiler(ReelRepository reels) { this.reels = reels; }
@@ -62,8 +61,7 @@ public final class ReelFiler {
     public boolean coverRead(long id, String coverText, List<String> things, String picture, boolean aiMissed) {
         Reel r = waiting(id);
         if (r == null) return false;
-        r.coverText = shorten(coverText);
-        r.picture = picture;
+        seeCover(r, coverText, picture);
         judge(r, things);
         r.askAiLater = aiMissed && (r.check || r.group.equals(Groups.UNSORTED));
         r.noCaptionNeeded();
@@ -77,10 +75,9 @@ public final class ReelFiler {
     public boolean analysed(long id, Analysis a, String picture) {
         Reel r = waiting(id);
         if (r == null) return false;
-        r.coverText = shorten(a.coverText);
-        r.picture = picture;
+        seeCover(r, a.coverText, picture);
         r.group = reels.groupNames().fit(a.group);
-        r.tags = a.tags;
+        r.tags = shorten(a.tags);
         r.check = a.unsure;
         if (!a.title.isEmpty()) r.name = a.title;
         r.noCaptionNeeded();
@@ -116,13 +113,24 @@ public final class ReelFiler {
         if (!now.exists(r.group)) r.group = Groups.UNSORTED;
     }
 
-    private static String shorten(String s) { return s.length() > MAX_NOTE ? s.substring(0, MAX_NOTE) : s; }
+    /** On a second look the cover may be out of reach. Then what the first look found stays. */
+    private static void seeCover(Reel r, String text, String picture) {
+        if (picture == null && text.isEmpty()) return;
+        r.coverText = shorten(text);
+        if (picture != null) r.picture = picture;
+    }
+
+    private static String shorten(String s) { return cut(s, Reel.MAX_TEXT); }
+    private static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
 
     /**
      * @param groupChosen the user picked the group, so its words are worth remembering
      * @param bare        the user filled in nothing but the link, so the caption is still wanted
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
+        r.name = cut(r.name, Reel.MAX_NAME);
+        r.tags = shorten(r.tags);
+        r.note = shorten(r.note);
         r.check = false; // the user has had a look
         r.editedAt = System.currentTimeMillis();
         r.askAiLater = false;

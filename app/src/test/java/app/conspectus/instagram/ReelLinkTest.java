@@ -16,6 +16,12 @@ public class ReelLinkTest {
         for (String bad : new String[]{null, "", "hello", "https://youtube.com/shorts/abcdefg", "https://www.instagram.com/some.user/",
             "https://notinstagram.com/reel/DAbc_12-x", "https://evil.com/instagram.com/reel/DAbc_12-x", "https://www.instagram.com/reels/audio/123456789/"})
             assertNull(bad, ReelLink.find(bad));
+        assertNull("endless", ReelLink.find("https://www.instagram.com/reel/" + String.join("", java.util.Collections.nCopies(101, "a")) + "/"));
         assertEquals("Shimla in snow", ReelLink.textWithoutLinks("Shimla in snow https://www.instagram.com/reel/DAbc/?igsh=1"));
+    }
+
+    @Test public void onlySecureAddressesAreOpened() {
+        for (String odd : new String[]{"http://example.com/a.jpg", "file:///data/data/app.conspectus/databases/reels.db", "nonsense"})
+            try { Http.open(odd); fail(odd); } catch (java.io.IOException expected) { }
     }
 }

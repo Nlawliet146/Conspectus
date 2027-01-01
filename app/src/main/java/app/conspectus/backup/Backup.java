@@ -25,7 +25,10 @@ import java.util.Map;
  */
 public final class Backup {
     public static final String TYPE = "application/zip", FILE_NAME = "Conspectus backup.zip";
-    private static final String PREFS = "backup", FILE = "file", SAVED_AT = "saved_at", FAILED = "failed";
+    private static final String PREFS = "backup", FILE = "file", SAVED_AT = "saved_at", FAILED = "failed", DUE = "due", RETRIES = "retries";
+    private static final int MAX_RETRIES = 5;
+    private static final Object CHANGES = new Object();
+    private static long changes;
     private static final int READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private Backup() {}
 
@@ -44,23 +47,50 @@ public final class Backup {
     public static void save(Context c, Uri to) throws IOException {
         try { c.getContentResolver().takePersistableUriPermission(to, READ_WRITE); }
         catch (SecurityException onlyOnce) { /* this storage allows no later updates; failed() will say so */ }
-        write(c, to);
+        write(c, to, SqliteReels.get(c).toSave(), changesSoFar());
         prefs(c).edit().putString(FILE, to.toString()).apply();
+        SqliteReels.get(c).damageSettled();
     }
 
-    /** Updates the file the user chose earlier. Does nothing without one, or when there is nothing to keep. */
-    static void update(Context c) {
+    /** Remembers that the file is out of date, also when the phone restarts before it could be updated. */
+    static void libraryChanged(Context c) {
+        synchronized (CHANGES) {
+            changes++;
+            if (!due(c)) prefs(c).edit().putBoolean(DUE, true).apply();
+        }
+    }
+    static boolean due(Context c) { return prefs(c).getBoolean(DUE, false); }
+    private static long changesSoFar() { synchronized (CHANGES) { return changes; } }
+
+    /**
+     * Updates the file the user chose earlier, if there is one. Nobody is watching, so a library that is empty or was damaged
+     * never replaces the file: it may be the only good copy.
+     * @return false when it should be tried again soon
+     */
+    static boolean update(Context c) {
         String to = prefs(c).getString(FILE, null);
-        if (to == null) return;
-        try { write(c, Uri.parse(to)); } catch (IOException e) { prefs(c).edit().putBoolean(FAILED, true).apply(); }
+        if (to == null) return true;
+        SqliteReels store = SqliteReels.get(c);
+        try {
+            long before = changesSoFar();
+            Saved s = store.toSave();
+            if (store.damaged()) { prefs(c).edit().putBoolean(FAILED, true).apply(); return true; } // asked last, as reading is what finds damage
+            if (s.reels.isEmpty()) return true;
+            write(c, Uri.parse(to), s, before);
+        } catch (IOException | RuntimeException e) { // reading a damaged library throws too
+            int tries = prefs(c).getInt(RETRIES, 0) + 1;
+            prefs(c).edit().putBoolean(FAILED, true).putInt(RETRIES, tries).apply();
+            return tries > MAX_RETRIES;
+        }
+        return !due(c);
     }
 
     static boolean on(Context c) { return prefs(c).contains(FILE); }
 
-    private static synchronized void write(Context c, Uri to) throws IOException {
+    /** @param before changesSoFar() from before s was read */
+    private static synchronized void write(Context c, Uri to, Saved s, long before) throws IOException {
         SqliteReels store = SqliteReels.get(c);
         long now = System.currentTimeMillis();
-        Saved s = store.toSave();
         // The file is complete before the old backup is touched.
         File ready = File.createTempFile("backup", null, c.getCacheDir());
         try {
@@ -69,7 +99,8 @@ public final class Backup {
         } catch (RuntimeException e) { // other apps' storage can fail in any way
             throw new IOException(e);
         } finally { ready.delete(); }
-        prefs(c).edit().putLong(SAVED_AT, now).remove(FAILED).apply();
+        prefs(c).edit().putLong(SAVED_AT, now).remove(FAILED).remove(RETRIES).apply();
+        synchronized (CHANGES) { if (changes == before) prefs(c).edit().remove(DUE).apply(); }
     }
 
     private static OutputStream open(ContentResolver r, Uri to) throws IOException {
@@ -101,6 +132,7 @@ public final class Backup {
                     if (r != null) store.addPicture(r, jpeg);
                 });
             }
+            store.damageSettled();
             LookupJob.start(c); // for reels that were saved before their caption was read
             return added[0];
         } catch (RuntimeException e) {

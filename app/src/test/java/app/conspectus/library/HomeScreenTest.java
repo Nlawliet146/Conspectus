@@ -67,6 +67,19 @@ public class HomeScreenTest {
     }
     private static View card(MainActivity a, int i) { ListView l = a.findViewById(R.id.list); return l.getAdapter().getView(i, null, l); }
 
+    @Test public void aDamagedLibraryIsSaidAndCanBeRestored() throws java.io.IOException {
+        java.io.File database = new java.io.File(store.getReadableDatabase().getPath());
+        store.close();
+        java.nio.file.Files.write(database.toPath(), "this is no database, whatever it was before".getBytes());
+        MainActivity a = home();
+        Dialog said = ShadowDialog.getLatestDialog();
+        assertEquals(a.getString(R.string.damaged_title), shadowOf((android.app.AlertDialog) said).getTitle());
+        ((android.app.AlertDialog) said).getButton(Dialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, shadowOf(a).getNextStartedActivityForResult().intent.getAction());
+        store.damageSettled();
+    }
+
     @Test public void largestGroupComesFirstAndToSortKeepsItsPlace() {
         save("Food", "Momos");
         for (int i = 0; i < 3; i++) save("Travel", "Trip " + i);
