@@ -192,8 +192,9 @@ public class HomeScreenTest {
     }
     private static void press(AlertDialog box, int button) { box.getButton(button).performClick(); shadowOf(Looper.getMainLooper()).idle(); }
 
-    @Test public void largeTextScrollsTheWholeScreen() {
-        RuntimeEnvironment.setFontScale(2);
+    @Test @Config(qualifiers = "w360dp-h780dp") public void largeTextScrollsTheWholeScreen() {
+        assertEquals(0, ((ListView) home().findViewById(R.id.list)).getHeaderViewsCount());
+        RuntimeEnvironment.setFontScale(1.3f);
         save("Travel", "Shimla");
         assertEquals(1, ((ListView) home().findViewById(R.id.list)).getHeaderViewsCount());
     }

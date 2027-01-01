@@ -35,8 +35,9 @@ public final class GeminiAnalyst implements Analyst {
         + "Travel, Food, Fitness, Meme or Anime, that many other reels could share, and never a single place, person, dish or title. "
         + "Use \"%s\" only when nothing shows what the reel is about. Never guess at random.\n"
         + "tags: 3 to 6 single lower-case words, most useful first.\n"
-        + "cover_text: the words written on the picture, or an empty string.\n"
-        + "confidence: 0 to 1, how sure you are that group and title are right.";
+        + "cover_text: the words written on the picture or in the video, or an empty string.\n"
+        + "confidence: 0 to 1, how sure you are that group and title describe what happens in the video. At most 0.4 when you have no video and the caption and "
+        + "the cover are about different things, or neither shows what the reel is about.";
 
     private final String server, key, unsorted;
 
@@ -58,7 +59,8 @@ public final class GeminiAnalyst implements Analyst {
         StringBuilder facts = new StringBuilder("The user's groups: ").append(e.groups.isEmpty() ? "(none yet)" : String.join(", ", e.groups)).append("\n\nCaption:\n").append(e.caption.isEmpty() ? "(none)" : e.caption);
         if (!e.corrections.isEmpty()) facts.append("\n\nHow this user filed earlier reels:\n").append(String.join("\n", e.corrections));
         JSONArray parts = new JSONArray().put(new JSONObject().put("text", facts.toString()));
-        if (e.coverJpeg != null) parts.put(file("image/jpeg", Base64.getEncoder().encodeToString(e.coverJpeg)));
+        // Not both: a cover that has nothing to do with the video still won some of the time.
+        if (e.coverJpeg != null && e.videoMp4 == null) parts.put(file("image/jpeg", Base64.getEncoder().encodeToString(e.coverJpeg)));
         if (e.videoMp4 != null) parts.put(file("video/mp4", VIDEO_GOES_HERE));
 
         JSONObject text = new JSONObject().put("type", "string");
@@ -97,7 +99,7 @@ public final class GeminiAnalyst implements Analyst {
         JSONArray t = o.getJSONArray("tags");
         for (int i = 0; i < t.length() && tags.size() < MAX_TAGS; i++) {
             String tag = t.getString(i).toLowerCase(Locale.ROOT).replaceAll("[\\s#,]+", "");
-            if (!tag.isEmpty()) tags.add(tag);
+            if (tag.length() > 1) tags.add(tag);
         }
         return new Analysis(clear ? group : unsorted, title, String.join(" ", tags), o.optString("cover_text"), !clear || o.getDouble("confidence") < SURE);
     }

@@ -44,8 +44,8 @@ final class ReelCards extends BaseAdapter {
         ((TextView) v.findViewById(R.id.name)).setText(r.name);
         TextView group = v.findViewById(R.id.group);
         group.setTextColor(tint);
-        set(group, inGroup ? "" : r.group);
         boolean reading = r.waiting() && r.group.equals(Groups.UNSORTED);
+        set(group, inGroup || reading ? "" : r.group);
         boolean roomForDate = !(r.check && Ui.largeText(activity));
         set(v.findViewById(R.id.date), reading ? activity.getString(R.string.looking)
             : roomForDate ? DateUtils.formatDateTime(activity, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH) : "");
