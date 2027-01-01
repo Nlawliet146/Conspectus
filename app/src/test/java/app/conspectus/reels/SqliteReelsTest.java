@@ -173,6 +173,35 @@ public class SqliteReelsTest {
         assertTrue(video.exists() && kept.exists());
         assertFalse(unused.exists());
     }
+    @Test public void joiningDeletesNoVideo() {
+        Reel a = entry(SHARED, "Hills", "First", "", "", 5, 50), b = entry(REEL, "Hills", "Second", "", "", 9, 60);
+        a.video = "a.mp4"; b.video = "b.mp4";
+        store.save(a); store.save(b);
+        java.io.File one = touch(store.videoFile("a.mp4")), two = touch(store.videoFile("b.mp4"));
+        assertEquals("b.mp4", store.linkFound(a.id, REEL).video);
+        assertTrue(one.exists() && two.exists());
+        assertEquals("a.mp4", store.byId(a.id).video);
+        assertNull(store.byId(a.id).url);
+        assertEquals("it still opens as itself", a.id, store.byIdOrJoined(a.id).id);
+    }
+    @Test public void deletingAnEntryThatWasJoinedLeavesTheOtherWhole() {
+        Reel a = entry(SHARED, "Hills", "First", "", "", 5, 0), b = entry(REEL, "Hills", "Second", "", "", 9, 60);
+        a.video = "a.mp4";
+        store.save(a); store.save(b);
+        java.io.File video = touch(store.videoFile("a.mp4"));
+        assertEquals("a.mp4", store.linkFound(a.id, REEL).video);
+        store.delete(a); // from a screen that was open since before
+        assertTrue(video.exists());
+        assertEquals(b.id, store.byIdOrJoined(a.id).id);
+    }
+    @Test public void aNewReelNeverGetsTheIdOfADeletedOne() {
+        Reel a = entry(REEL, "Food", "Momos", "", "", 5, 0), b = entry(SHARED, "Food", "Cake", "", "", 9, 0);
+        store.save(a);
+        store.delete(a);
+        store.save(b);
+        assertNotEquals(a.id, b.id);
+        assertNull(store.byId(a.id));
+    }
     @Test public void bothEditedKeepsBothNotesAndTheLastChoice() {
         Reel a = entry(SHARED, "Hills", "First", "one", "first note", 5, 50), b = entry(REEL, "To sort", "Second", "two", "second note", 9, 60);
         a.video = "a.mp4";

@@ -49,7 +49,7 @@ public final class SaveActivity extends Activity {
     private static final long KEEP_FREE = 200_000_000; // bytes; a full phone could not save anything any more
     private Reel reel;                 // the row being edited, or a new one
     /** What the fields held when an existing reel was opened, to tell what the user changed. Null for a new one. */
-    private String openedName, openedTags, openedNote, openedGroup;
+    private String openedName, openedTags, openedNote, openedGroup, openedLink;
     private EditText note, name, tags, link;
     private TextView status, save;
     private String group = Groups.UNSORTED;
@@ -70,7 +70,7 @@ public final class SaveActivity extends Activity {
         boolean fresh = state == null;
         boolean shared = Intent.ACTION_SEND.equals(in.getAction()); // by another app, which must not choose a saved reel
         long id = fresh ? shared ? 0 : in.getLongExtra(REEL_ID, 0) : state.getLong("id");
-        reel = id == 0 ? null : store.byId(id);
+        reel = id == 0 ? null : store.byIdOrJoined(id);
         if (reel == null) reel = new Reel();
 
         filling = true;
@@ -80,7 +80,7 @@ public final class SaveActivity extends Activity {
             nameTyped = state.getBoolean("nameTyped");
             tagsTyped = state.getBoolean("tagsTyped");
             newVideo = state.getString("newVideo"); newPicture = state.getString("newPicture");
-            openedName = state.getString("openedName"); openedTags = state.getString("openedTags"); openedNote = state.getString("openedNote"); openedGroup = state.getString("openedGroup");
+            openedName = state.getString("openedName"); openedTags = state.getString("openedTags"); openedNote = state.getString("openedNote"); openedGroup = state.getString("openedGroup"); openedLink = state.getString("openedLink");
         } else if (reel.id != 0) {
             showExisting();
         } else if (shared) {
@@ -130,7 +130,7 @@ public final class SaveActivity extends Activity {
 
     private void showExisting() {
         note.setText(reel.note); name.setText(reel.name); tags.setText(reel.tags); link.setText(reel.url);
-        openedNote = typed(note); openedName = typed(name); openedTags = typed(tags); openedGroup = reel.group;
+        openedNote = typed(note); openedName = typed(name); openedTags = typed(tags); openedGroup = reel.group; openedLink = typed(link);
         // A reel still waiting to be sorted should pick up whatever the user types now.
         boolean sorted = !reel.group.equals(Groups.UNSORTED);
         group = reel.group; groupPicked = sorted; nameTyped = sorted; tagsTyped = !reel.tags.isEmpty();
@@ -193,7 +193,7 @@ public final class SaveActivity extends Activity {
     private boolean changed() {
         if (openedName == null) return groupPicked || nameTyped || tagsTyped;
         return !typed(name).equals(openedName) || !typed(tags).equals(openedTags) || !typed(note).equals(openedNote)
-            || !group.equals(openedGroup) || !typed(link).equals(reel.url == null ? "" : reel.url);
+            || !group.equals(openedGroup) || !typed(link).equals(openedLink);
     }
 
     private void askDelete() {
@@ -205,9 +205,9 @@ public final class SaveActivity extends Activity {
     private void save() {
         if (copying) return;
         String typed = typed(link);
-        String url = ReelLink.find(typed);
         // The library may have learned more about the reel while this screen was open, so everything starts from what it knows now.
-        Reel now = reel.id == 0 ? null : store.byId(reel.id);
+        Reel now = reel.id == 0 ? null : store.byIdOrJoined(reel.id);
+        String url = now != null && typed.equals(openedLink) ? now.url : ReelLink.find(typed); // its own link may have been found meanwhile
         String video = newVideo != null ? newVideo : now == null ? null : now.video;
         if (url == null && (video == null || !typed.isEmpty())) {
             link.setError(getString(typed.isEmpty() ? R.string.need_link : R.string.bad_link));
@@ -215,23 +215,24 @@ public final class SaveActivity extends Activity {
             return;
         }
         Reel same = store.byUrl(url);
-        boolean joins = same != null && now == null; // pasted a link that is already saved, or the two became one meanwhile: update that one
+        boolean joins = same != null && now == null; // pasted a link that is already saved: update that one
         boolean blank = openedName == null; // this screen started empty, so whatever is filled in is new
         if (joins) {
             now = same;
             if (newVideo == null) video = same.video;
-        } else if (same != null && same.id != reel.id) {
+        } else if (same != null && same.id != now.id) {
             link.setError(getString(R.string.already_other));
             link.requestFocus();
             return;
         }
         String words = typed(note), typedName = typed(name), typedTags = Sorter.cleanTags(typed(tags));
         boolean all = now == null; // new, or deleted meanwhile although the user wants it
+        boolean moved = !all && now.id != reel.id && now.editedAt != 0; // guesses must not replace what the user chose in the other entry
         boolean newNote = all || (blank ? !words.isEmpty() : !words.equals(openedNote));
-        boolean newName = !typedName.isEmpty() && (all || (blank ? nameTyped : !typedName.equals(openedName)));
-        boolean newTags = all || (blank ? tagsTyped : !typed(tags).equals(openedTags));
-        boolean newGroup = all || (blank ? groupPicked : !group.equals(openedGroup));
-        boolean bare = words.isEmpty() && !nameTyped && !groupPicked && !tagsTyped && (all || now.note.isEmpty()) && !(joins && now.editedAt != 0);
+        boolean newName = !typedName.isEmpty() && (all || (blank ? nameTyped : !typedName.equals(openedName) && (nameTyped || !moved)));
+        boolean newTags = all || (blank ? tagsTyped : !typed(tags).equals(openedTags) && (tagsTyped || !moved));
+        boolean newGroup = all || (blank ? groupPicked : !group.equals(openedGroup) && (groupPicked || !moved));
+        boolean bare = words.isEmpty() && !nameTyped && !groupPicked && !tagsTyped && (all || now.note.isEmpty()) && !moved;
         reel = all ? new Reel() : now;
         boolean groupChanged = groupPicked && newGroup && !(reel.id != 0 && group.equals(reel.group));
         String oldVideo = reel.video, oldPicture = reel.picture;
@@ -305,7 +306,7 @@ public final class SaveActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putLong("id", reel.id); out.putString("group", group); out.putString("newVideo", newVideo); out.putString("newPicture", newPicture);
-        out.putString("openedName", openedName); out.putString("openedTags", openedTags); out.putString("openedNote", openedNote); out.putString("openedGroup", openedGroup);
+        out.putString("openedName", openedName); out.putString("openedTags", openedTags); out.putString("openedNote", openedNote); out.putString("openedGroup", openedGroup); out.putString("openedLink", openedLink);
         out.putBoolean("tagsTyped", tagsTyped); out.putBoolean("groupPicked", groupPicked); out.putBoolean("nameTyped", nameTyped);
     }
 
