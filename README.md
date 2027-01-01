@@ -31,6 +31,24 @@ A reel about going to Shimla becomes **Shimla Trip** in **Travel**, without typi
 - **Your own AI, if you want.** A free Google Gemini key makes sorting more accurate. Without one, the phone does it.
 - **Backup.** Keep your library in a file, for example in Google Drive, and restore it on a new phone.
 
+## Install on your phone
+
+You need Android 12 or newer. Conspectus is not on Google Play, so you install it from an APK file.
+
+1. **Download the app.** On your phone, open [Releases](https://github.com/Nlawliet146/Conspectus/releases) and tap the newest
+   `Conspectus-<version>.apk` under **Assets**. While this repository is private, sign in to GitHub with an account that has access.
+2. **Open it** from your Downloads or Files app.
+3. **Allow the install.** If Android asks, turn on **Allow from this source** for the app you opened it with, then go back.
+   You can turn it off again afterwards.
+4. **Tap Install**, then open Conspectus.
+5. **Connect Gemini, or skip it.** The app links to Google's page for a [free key](https://aistudio.google.com/apikey).
+   You can add one later in Settings.
+
+**Save your first reel:** in Instagram, tap the share arrow on a reel, then **Share to…**, then **Conspectus**.
+The tutorial in Settings lets you practise this first.
+
+**Update:** open the newer APK and install it over the old app. Your reels stay. Don't uninstall first.
+
 ## How it works
 
 ```mermaid
@@ -57,24 +75,6 @@ flowchart TD
 
 If the phone is offline, the reel is still saved and the rest waits for a connection. When you choose a group yourself,
 the app remembers it for similar reels.
-
-## Install on your phone
-
-You need Android 12 or newer. Conspectus is not on Google Play, so you install it from an APK file.
-
-1. **Download the app.** On your phone, open [Releases](https://github.com/Nlawliet146/Conspectus/releases) and tap the newest
-   `Conspectus-<version>.apk` under **Assets**. While this repository is private, sign in to GitHub with an account that has access.
-2. **Open it** from your Downloads or Files app.
-3. **Allow the install.** If Android asks, turn on **Allow from this source** for the app you opened it with, then go back.
-   You can turn it off again afterwards.
-4. **Tap Install**, then open Conspectus.
-5. **Connect Gemini, or skip it.** The app links to Google's page for a [free key](https://aistudio.google.com/apikey).
-   You can add one later in Settings.
-
-**Save your first reel:** in Instagram, tap the share arrow on a reel, then **Share to…**, then **Conspectus**.
-The tutorial in Settings lets you practise this first.
-
-**Update:** open the newer APK and install it over the old app. Your reels stay. Don't uninstall first.
 
 ## Privacy
 
