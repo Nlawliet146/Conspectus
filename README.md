@@ -40,8 +40,10 @@ You need Android 12 or newer. Conspectus is not on Google Play, so you install i
 2. **Open it** from your Downloads or Files app.
 3. **Allow the install.** If Android asks, turn on **Allow from this source** for the app you opened it with, then go back.
    You can turn it off again afterwards.
-4. **Tap Install**, then open Conspectus.
-5. **Connect Gemini, or skip it.** The app links to Google's page for a [free key](https://aistudio.google.com/apikey).
+4. **Tap Install.** If Google Play Protect says it hasn't seen the app before, choose to scan it. Google does this with new
+   apps from outside Google Play, and the message alone doesn't mean it found a problem. If the scan does call the app
+   harmful, don't install it, and [report it here](https://github.com/Nlawliet146/Conspectus/issues).
+5. **Open Conspectus and connect Gemini, or skip it.** The app links to Google's page for a [free key](https://aistudio.google.com/apikey).
    You can add one later in Settings.
 
 **Save your first reel:** in Instagram, tap the share arrow on a reel, then **Share to…**, then **Conspectus**.
