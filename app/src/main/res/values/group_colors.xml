@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The three lists go together. Groups the user adds borrow a colour; "To sort" stays last so that it is never borrowed. -->
+<!-- The three lists go together. A group gets the colour next to its name if it is free, and any other group gets
+     the colour used least. "To sort" stays last, because only it may have that colour. -->
 <resources>
     <string-array name="group_names">
         <item>Travel</item>

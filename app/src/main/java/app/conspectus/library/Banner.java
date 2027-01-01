@@ -15,7 +15,6 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.widget.FrameLayout;
 import app.conspectus.R;
-import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.Ui;
 
 /** Photo strips, which look frosted behind the link box if there is one. */
@@ -23,7 +22,7 @@ public final class Banner extends FrameLayout {
     private static final int[] PHOTOS = {R.drawable.strip_mountain, R.drawable.strip_luffy, R.drawable.strip_ramen, R.drawable.strip_circuit, R.drawable.strip_politecat, R.drawable.strip_doomsday, R.drawable.strip_concert};
     /** A tall banner has room for fewer and wider strips, so only photos that still look good there. */
     private static final int[] TALL_PHOTOS = {R.drawable.strip_luffy, R.drawable.strip_mountain, R.drawable.strip_politecat, R.drawable.strip_doomsday};
-    private static final String[] TINTS = {"Travel", "Style", "Home", "Fitness", "Tech", "Food", "Home"};
+    private static final int[] TINTS = {R.color.travel_fill, R.color.style_fill, R.color.home_fill, R.color.fitness_fill, R.color.tech_fill, R.color.food_fill, R.color.home_fill};
     private static final int TINT_ALPHA = 41; // of 255
     private static final float[] SHADE_STOPS = {0, .28f, .66f, 1};
     private static final int GAP_DP = 2, GLASS_RADIUS_DP = 18, BLUR_DP = 14;
@@ -60,7 +59,7 @@ public final class Banner extends FrameLayout {
             Bitmap photo = BitmapFactory.decodeResource(getResources(), photos[i]);
             c.drawBitmap(photo, middle(photo, to), to, smooth);
             photo.recycle();
-            tint.setColor(GroupColors.fill(getContext(), TINTS[i]));
+            tint.setColor(getContext().getColor(TINTS[i]));
             tint.setAlpha(TINT_ALPHA);
             c.drawRect(to, tint);
         }
