@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.util.Log;
+import android.widget.Toast;
 import android.graphics.Bitmap;
 import app.conspectus.ConspectusApp;
 import app.conspectus.ai.Analysis;
@@ -20,11 +21,13 @@ import app.conspectus.cover.CoverClues;
 import app.conspectus.cover.CoverReader;
 import app.conspectus.cover.Pictures;
 import app.conspectus.instagram.Http;
+import app.conspectus.instagram.LinkResolver;
 import app.conspectus.instagram.PublicReelPage;
 import app.conspectus.instagram.ReelClues;
 import app.conspectus.instagram.ReelSource;
 import app.conspectus.instagram.ReelSummary;
 import app.conspectus.instagram.ReelVideo;
+import app.conspectus.instagram.ShareToken;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
@@ -50,6 +53,7 @@ public final class LookupJob extends JobService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ReelVideo video = new ReelVideo();
     ReelSource source = new ReelSummary(new PublicReelPage());
+    LinkResolver links = new ShareToken();
     private volatile Thread worker;
     // Used only by the worker.
     private AiSettings settings;
@@ -117,6 +121,7 @@ public final class LookupJob extends JobService {
                         }
                         tellScreen();
                     }
+                    settleOldLinks(store, this);
                 } finally {
                     if (eyes != null) { eyes.close(); eyes = null; }
                 }
@@ -129,7 +134,42 @@ public final class LookupJob extends JobService {
         return t;
     }
 
-    private void lookUp(Reel r, SqliteReels store, ReelFiler filer) throws IOException {
+    /** A share link does not show which reel it is, so only now it can turn out to be a duplicate. */
+    private void lookUp(Reel shared, SqliteReels store, ReelFiler filer) throws IOException {
+        String url = shared.linkUnknown() ? links.reelBehind(shared.url) : null;
+        Reel known = store.byUrl(url);
+        Reel r = url == null ? shared : store.linkFound(shared.id, url);
+        if (r == null) return; // deleted meanwhile
+        if (known != null && known.id != shared.id) tellDuplicate(r);
+        // An older entry that is still waiting has its own turn.
+        if (r.id == shared.id && r.waiting()) read(r, store, filer);
+    }
+
+    private void tellDuplicate(Reel r) {
+        main.post(() -> {
+            if (DuplicateNotice.post(this, r)) return;
+            if (ConspectusApp.onScreen()) Toast.makeText(this, DuplicateNotice.text(this, r), Toast.LENGTH_LONG).show();
+            else DuplicateNotice.keepForLater(this, r);
+        });
+    }
+
+    /** Reels saved earlier with a share link may be here twice. They become one without a word, as nobody is saving them now. */
+    private void settleOldLinks(SqliteReels store, Thread me) {
+        if (!store.linksDue()) return;
+        try {
+            for (Reel r : store.withUnknownLink()) {
+                if (worker != me) return;
+                if (r.waiting()) continue;
+                String url = links.reelBehind(r.url);
+                if (url != null) { store.linkFound(r.id, url); tellScreen(); }
+            }
+            store.linksSettled();
+        } catch (IOException | RuntimeException e) { // the next run goes on from here
+            Log.w(TAG, "Share links not settled: " + e.getClass().getSimpleName() + " " + e.getMessage());
+        }
+    }
+
+    private void read(Reel r, SqliteReels store, ReelFiler filer) throws IOException {
         long start = System.currentTimeMillis();
         ReelClues clues = source.cluesFor(r.url);
         Log.i(TAG, "Caption read in " + (System.currentTimeMillis() - start) + " ms");

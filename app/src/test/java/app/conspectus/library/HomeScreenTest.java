@@ -129,7 +129,7 @@ public class HomeScreenTest {
         link.setText(LINK + "DAbc_12-x/");
         a.findViewById(R.id.saveLink).performClick();
         assertEquals(1, store.find(null, "").size());
-        assertTrue(text(a.findViewById(R.id.banner), R.id.linkMessage).startsWith("Already in"));
+        assertTrue(text(a.findViewById(R.id.banner), R.id.linkMessage).startsWith("Reel already there"));
 
         link.setText("hello");
         a.findViewById(R.id.saveLink).performClick();

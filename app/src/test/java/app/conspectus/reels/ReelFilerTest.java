@@ -121,7 +121,7 @@ public class ReelFilerTest {
             return new GroupNames(new ArrayList<>(all), new HashMap<>());
         }
         @Override public Reel byId(long id) { return rows.get(id); }
-        @Override public Reel byUrl(String url) { for (Reel r : rows.values()) if (r.url.equals(url)) return r; return null; }
+        @Override public Reel saveIfNew(Reel n) { for (Reel r : rows.values()) if (r.url.equals(n.url)) return r; save(n); return null; }
         @Override public List<Reel> waiting() { return new ArrayList<>(); }
         @Override public void save(Reel r) { if (r.id == 0) r.id = rows.size() + 1; rows.put(r.id, r); }
         @Override public boolean saveIfWaiting(Reel r) { save(r); return true; }

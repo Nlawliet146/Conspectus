@@ -28,16 +28,14 @@ public final class ReelFiler {
     public Shared share(String subject, String text, String fallbackName) {
         String url = ReelLink.find(text);
         if (url == null) return new Shared(Outcome.NOT_A_REEL, null);
-        Reel old = reels.byUrl(url);
-        if (old != null) return new Shared(Outcome.ALREADY_SAVED, old);
         Reel r = new Reel();
         r.url = url;
         r.name = fallbackName;
         r.note = shorten(ReelLink.textWithoutLinks((subject == null ? "" : subject + " ") + text));
         if (!r.note.isEmpty()) judgeForNow(r);
         r.wantCaption();
-        reels.save(r);
-        return new Shared(Outcome.SAVED, r);
+        Reel old = reels.saveIfNew(r);
+        return old == null ? new Shared(Outcome.SAVED, r) : new Shared(Outcome.ALREADY_SAVED, old);
     }
 
     /**

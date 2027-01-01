@@ -20,8 +20,35 @@ public final class Http {
         Body(InputStream in, long length) { super(in); this.length = length; }
     }
 
+    /** Where this address leads, or null when it leads nowhere else. Nothing is downloaded. */
+    static String redirectOf(String url) throws IOException {
+        HttpURLConnection c = connect(url);
+        try {
+            c.setRequestMethod("HEAD");
+            c.setInstanceFollowRedirects(false);
+            int status = c.getResponseCode();
+            String to = c.getHeaderField("Location");
+            if (status >= 300 && status < 400 && to != null) return new URL(new URL(url), to).toString();
+            if (status == HttpURLConnection.HTTP_OK || isGone(status)) return null;
+            throw new IOException("HTTP " + status);
+        } finally { c.disconnect(); }
+    }
+
     /** The body, or null when there is nothing at the address. Any other refusal is an error to retry later. */
     public static Body open(String url) throws IOException {
+        HttpURLConnection c = connect(url);
+        int status = c.getResponseCode();
+        if (status == HttpURLConnection.HTTP_OK) {
+            return new Body(c.getInputStream(), c.getContentLengthLong());
+        }
+        c.disconnect();
+        if (isGone(status)) return null;
+        throw new IOException("HTTP " + status);
+    }
+
+    private static boolean isGone(int status) { return status == HttpURLConnection.HTTP_NOT_FOUND || status == HttpURLConnection.HTTP_GONE; }
+
+    private static HttpURLConnection connect(String url) throws IOException {
         URL address = new URL(url); // it can come from a page, so it may be anything
         if (!"https".equals(address.getProtocol())) throw new IOException("not an https address");
         HttpURLConnection c = (HttpURLConnection) address.openConnection();
@@ -29,12 +56,6 @@ public final class Http {
         c.setRequestProperty("Accept-Language", "en");
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);
-        int status = c.getResponseCode();
-        if (status == HttpURLConnection.HTTP_OK) {
-            return new Body(c.getInputStream(), c.getContentLengthLong());
-        }
-        c.disconnect();
-        if (status == HttpURLConnection.HTTP_NOT_FOUND || status == HttpURLConnection.HTTP_GONE) return null;
-        throw new IOException("HTTP " + status);
+        return c;
     }
 }

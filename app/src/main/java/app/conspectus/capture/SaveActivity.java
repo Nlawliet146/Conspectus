@@ -199,7 +199,8 @@ public final class SaveActivity extends Activity {
             return;
         }
         Reel same = store.byUrl(url);
-        boolean joins = same != null && reel.id == 0; // pasted a link that is already saved: update that one
+        boolean joins = same != null && now == null; // pasted a link that is already saved, or the two became one meanwhile: update that one
+        boolean blank = openedName == null; // this screen started empty, so whatever is filled in is new
         if (joins) {
             now = same;
             if (newVideo == null) video = same.video;
@@ -210,10 +211,10 @@ public final class SaveActivity extends Activity {
         }
         String words = typed(note), typedName = typed(name), typedTags = Sorter.cleanTags(typed(tags));
         boolean all = now == null; // new, or deleted meanwhile although the user wants it
-        boolean newNote = all || (joins ? !words.isEmpty() : !words.equals(openedNote));
-        boolean newName = !typedName.isEmpty() && (all || (joins ? nameTyped : !typedName.equals(openedName)));
-        boolean newTags = all || (joins ? tagsTyped : !typed(tags).equals(openedTags));
-        boolean newGroup = all || (joins ? groupPicked : !group.equals(openedGroup));
+        boolean newNote = all || (blank ? !words.isEmpty() : !words.equals(openedNote));
+        boolean newName = !typedName.isEmpty() && (all || (blank ? nameTyped : !typedName.equals(openedName)));
+        boolean newTags = all || (blank ? tagsTyped : !typed(tags).equals(openedTags));
+        boolean newGroup = all || (blank ? groupPicked : !group.equals(openedGroup));
         boolean bare = words.isEmpty() && !nameTyped && !groupPicked && !tagsTyped && (all || now.note.isEmpty()) && !(joins && now.editedAt != 0);
         reel = all ? new Reel() : now;
         boolean groupChanged = groupPicked && newGroup && !(reel.id != 0 && group.equals(reel.group));
@@ -226,7 +227,7 @@ public final class SaveActivity extends Activity {
         if (newName) reel.name = typedName;
         if (reel.name.isEmpty()) reel.name = Ui.defaultName(this);
         new ReelFiler(store).saveEdited(reel, groupChanged, bare);
-        if (reel.waiting()) LookupJob.start(this);
+        if (reel.waiting() || reel.linkUnknown()) LookupJob.start(this);
         if (newVideo != null) store.deleteFiles(oldVideo, oldPicture);
         saved = true;
         Toast.makeText(this, getString(R.string.saved_to, reel.group, reel.name), Toast.LENGTH_SHORT).show();

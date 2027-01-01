@@ -10,6 +10,10 @@ public final class ReelLink {
         "(?<![\\w.@/-])(?:https?://)?(?:www\\.|m\\.)?instagram\\.com/((?:[A-Za-z0-9_.]+/)?(?:share/)?(?:reel|reels|p|tv)|share)/(?!audio/|reel/|p/)([A-Za-z0-9_-]{5,100})(?![A-Za-z0-9_-])",
         Pattern.CASE_INSENSITIVE);
 
+    /** Links to reels of private accounts have this many more characters after the reel's own code. */
+    private static final int PRIVATE_SUFFIX = 28;
+    private static final String SHARE = "share/";
+
     private ReelLink() {}
 
     /** A clean https link, or null if the text has no reel link. */
@@ -27,7 +31,15 @@ public final class ReelLink {
         return "https://www.instagram.com/" + prefix + kind + "/" + code + "/";
     }
 
-    static boolean isShareToken(String cleanUrl) { return cleanUrl.contains("instagram.com/share/"); }
+    /** True for links from Instagram's share menu. They carry a token, and only Instagram knows which reel it stands for. */
+    public static boolean isShareToken(String cleanUrl) { return cleanUrl.contains("instagram.com/" + SHARE); }
+
+    /** The same for every link to one reel, whether it says /reel/ or /p/. A share token stands for itself until it is looked up. */
+    public static String identity(String cleanUrl) {
+        String code = cleanUrl.substring(cleanUrl.lastIndexOf('/', cleanUrl.length() - 2) + 1, cleanUrl.length() - 1);
+        if (isShareToken(cleanUrl)) return SHARE + code;
+        return code.length() > PRIVATE_SUFFIX ? code.substring(0, code.length() - PRIVATE_SUFFIX) : code;
+    }
 
     /** What is left of the shared text once every link is removed, e.g. a caption. */
     public static String textWithoutLinks(String text) {

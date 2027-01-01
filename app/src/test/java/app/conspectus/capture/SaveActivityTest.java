@@ -100,6 +100,18 @@ public class SaveActivityTest {
         assertEquals("Snow in Shimla this winter", store.byUrl(LINK).note);
     }
 
+    @Test public void anEditOfAnEntryThatBecamePartOfAnotherIsKept() {
+        captionArrives();
+        Reel twin = filer.share(null, "https://www.instagram.com/share/reel/BAtoken99/", "Reel").reel;
+        ActivityController<SaveActivity> a = Robolectric.buildActivity(SaveActivity.class, new Intent(app, SaveActivity.class).putExtra(SaveActivity.REEL_ID, twin.id)).setup();
+        view(a, R.id.link).setText(LINK);
+        store.linkFound(twin.id, LINK);
+        view(a, R.id.name).setText("My own name");
+        view(a, R.id.save).performClick();
+        assertEquals(1, store.find(null, "").size());
+        assertMerged();
+    }
+
     @Test public void endlessTextIsCutSoTheLibraryStillOpens() {
         ActivityController<SaveActivity> a = edit();
         String endless = String.join("", Collections.nCopies(3_000_000, "a"));
