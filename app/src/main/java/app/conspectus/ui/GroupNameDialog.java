@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.InputType;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import app.conspectus.R;
@@ -23,6 +24,7 @@ public final class GroupNameDialog {
     private static void show(Activity a, String now, AlertDialog.Builder builder, int ok, Consumer<String> typed) {
         EditText name = new EditText(a);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        name.setImeOptions(EditorInfo.IME_ACTION_DONE);
         name.setHint(R.string.name_label);
         name.setText(now);
         name.setSelection(now.length());
@@ -36,6 +38,7 @@ public final class GroupNameDialog {
             .create();
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();
+        name.setOnEditorActionListener((v, action, key) -> { d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); return true; });
         name.requestFocus();
     }
 }

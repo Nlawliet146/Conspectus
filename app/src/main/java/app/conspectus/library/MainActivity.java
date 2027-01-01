@@ -13,6 +13,8 @@ import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import app.conspectus.R;
+import app.conspectus.ai.AnalystException;
+import app.conspectus.backup.Backup;
 import app.conspectus.lookup.DuplicateNotice;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.lookup.ReelInbox;
@@ -21,8 +23,10 @@ import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
+import app.conspectus.settings.AiSettingsActivity;
 import app.conspectus.settings.BackupActions;
 import app.conspectus.settings.SettingsActivity;
+import app.conspectus.tutorial.TutorialActivity;
 import app.conspectus.ui.Background;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
@@ -78,6 +82,7 @@ public final class MainActivity extends Activity {
         link.addTextChangedListener(new TextChange(() -> linkMessage.setVisibility(View.GONE)));
         search.addTextChangedListener(new TextChange(this::refresh));
         top.findViewById(R.id.instagram).setOnClickListener(v -> Instagram.open(this, Instagram.HOME));
+        top.findViewById(R.id.practise).setOnClickListener(v -> startActivity(new Intent(this, TutorialActivity.class)));
         top.findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
         if (state != null) { link.setText(state.getString(LINK)); search.setText(state.getString(SEARCH)); }
         if (state == null && new AiSettings(this).introDue()) startActivity(new Intent(this, WelcomeActivity.class));
@@ -111,12 +116,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); });
+        LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); showNotice(); });
         if (opened) refresh(); // the first time, onCreate has asked already
         opened = true;
         String missed = DuplicateNotice.takeMissed(this);
         if (missed != null) tell(missed);
         limitBox.update();
+        showNotice();
         background.run(() -> { if (store.lookupDue()) LookupJob.start(getApplicationContext()); });
     }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
@@ -126,6 +132,15 @@ public final class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (search.length() > 0) search.setText(""); else super.onBackPressed();
+    }
+
+    /** Without this line, only Settings would tell that the key or the backup needs the user. */
+    private void showNotice() {
+        boolean refused = new AiSettings(this).problem() == AnalystException.Reason.KEY_REFUSED;
+        show(R.id.notice, refused || Backup.stopped(this));
+        TextView notice = findViewById(R.id.notice);
+        notice.setText(refused ? R.string.notice_key : R.string.notice_backup);
+        notice.setOnClickListener(v -> startActivity(new Intent(this, refused ? AiSettingsActivity.class : SettingsActivity.class)));
     }
 
     private void saveLink() {
