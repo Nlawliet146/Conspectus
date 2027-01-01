@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -158,6 +159,30 @@ public class HomeScreenTest {
         ShadowDialog.reset();
         home();
         assertNull(ShadowDialog.getLatestDialog());
+    }
+
+    @Test public void aGroupIsRenamedAndDeletedFromItsPage() {
+        save("Food", "Momos");
+        GroupActivity page = Robolectric.buildActivity(GroupActivity.class, new Intent().putExtra(GroupActivity.GROUP, "Food")).setup().get();
+        page.findViewById(R.id.action).performClick();
+        AlertDialog box = (AlertDialog) ShadowDialog.getLatestDialog();
+        ((EditText) box.getCurrentFocus()).setText("Street food");
+        press(box, AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Street food", text(page.findViewById(R.id.root), R.id.title));
+        assertEquals("Street food", store.find(null, "").get(0).group);
+
+        page.findViewById(R.id.action).performClick();
+        press((AlertDialog) ShadowDialog.getLatestDialog(), AlertDialog.BUTTON_NEUTRAL);
+        press((AlertDialog) ShadowDialog.getLatestDialog(), AlertDialog.BUTTON_POSITIVE);
+        assertTrue(page.isFinishing());
+        assertEquals(Groups.UNSORTED, store.find(null, "").get(0).group);
+    }
+    private static void press(AlertDialog box, int button) { box.getButton(button).performClick(); shadowOf(Looper.getMainLooper()).idle(); }
+
+    @Test public void largeTextScrollsTheWholeScreen() {
+        RuntimeEnvironment.setFontScale(2);
+        save("Travel", "Shimla");
+        assertEquals(1, ((ListView) home().findViewById(R.id.list)).getHeaderViewsCount());
     }
 
     @Test public void toSortIsLastSoItsColourIsNeverBorrowed() {
