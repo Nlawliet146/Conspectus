@@ -18,6 +18,8 @@ public final class Evidence {
         this.caption = caption; this.coverJpeg = coverJpeg; this.videoMp4 = videoMp4; this.groups = groups; this.corrections = corrections;
     }
 
-    /** The same, and now the video too. */
-    public Evidence with(byte[] video) { return new Evidence(caption, coverJpeg, video, groups, corrections); }
+    public boolean hasVideo() { return videoMp4 != null; }
+
+    /** The same with this cover and without the video. */
+    public Evidence withCover(byte[] jpeg) { return new Evidence(caption, jpeg, null, groups, corrections); }
 }

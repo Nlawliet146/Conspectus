@@ -2,12 +2,14 @@ package app.conspectus.cover;
 
 import android.graphics.Bitmap;
 import android.util.Log;
+import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.label.ImageLabel;
 import com.google.mlkit.vision.label.ImageLabeler;
 import com.google.mlkit.vision.label.ImageLabeling;
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions;
+import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions;
@@ -33,11 +35,13 @@ public final class CoverReader implements Closeable {
         long start = System.currentTimeMillis();
         try {
             InputImage in = InputImage.fromBitmap(picture, 0);
-            String text = Tasks.await(words.process(in), TIMEOUT_S, TimeUnit.SECONDS).getText();
+            Task<Text> text = words.process(in); // both at the same time
+            Task<List<ImageLabel>> labels = things.process(in);
+            String written = Tasks.await(text, TIMEOUT_S, TimeUnit.SECONDS).getText();
             List<String> found = new ArrayList<>();
-            for (ImageLabel l : Tasks.await(things.process(in), TIMEOUT_S, TimeUnit.SECONDS)) found.add(l.getText());
+            for (ImageLabel l : Tasks.await(labels, TIMEOUT_S, TimeUnit.SECONDS)) found.add(l.getText());
             Log.i(TAG, "Cover read in " + (System.currentTimeMillis() - start) + " ms");
-            return new CoverClues(text, found);
+            return new CoverClues(written, found);
         } catch (ExecutionException | TimeoutException e) {
             Log.w(TAG, "Cover not read", e);
             return CoverClues.NONE;

@@ -13,6 +13,7 @@ import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.GroupSummary;
 import app.conspectus.reels.SqliteReels;
+import app.conspectus.ui.Background;
 import app.conspectus.ui.GroupNameDialog;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
@@ -24,9 +25,10 @@ import java.util.Locale;
 public final class GroupsActivity extends Activity {
     private static final int TILE_HEIGHT_DP = 104;
     private final Tiles tiles = new Tiles();
+    private final Background background = new Background();
     private SqliteReels store;
     private EditText search;
-    private List<GroupSummary> groups = new ArrayList<>();
+    private List<GroupSummary> all = new ArrayList<>(), groups = all; // groups: those that match the search
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -35,17 +37,20 @@ public final class GroupsActivity extends Activity {
         ((TextView) findViewById(R.id.title)).setText(R.string.all_groups);
         store = SqliteReels.get(this);
         search = findViewById(R.id.search);
-        search.addTextChangedListener(new TextChange(this::refresh));
+        search.addTextChangedListener(new TextChange(this::filter));
         ((GridView) findViewById(R.id.grid)).setAdapter(tiles);
     }
 
     @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
+    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); }
 
-    private void refresh() {
+    private void refresh() { background.latest(() -> GroupTiles.arrange(store.groups()), found -> { all = found; filter(); }); }
+
+    private void filter() {
         String words = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         groups = new ArrayList<>();
-        for (GroupSummary g : GroupTiles.arrange(store.groups())) if (g.name.toLowerCase(Locale.ROOT).contains(words)) groups.add(g);
+        for (GroupSummary g : all) if (g.name.toLowerCase(Locale.ROOT).contains(words)) groups.add(g);
         tiles.notifyDataSetChanged();
     }
 

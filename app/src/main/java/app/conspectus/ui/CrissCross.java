@@ -13,26 +13,58 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 
 /** Faint crossed lines behind every screen, clearest in two soft pools and nearly gone between them. */
 final class CrissCross extends Drawable {
     private static final int GAP = 14, WIDE_GAP = 56;
     private static final int WIDE_ALPHA = 153, FAINT_ALPHA = 56; // of 255
+    private static final Background DRAWING = new Background();
+    /** The last ones drawn, because nearly every screen has the same size. */
+    private static volatile Shared shared;
     private final int background;
     private final float density;
     private final Paint color = new Paint();
-    private Bitmap lines; // drawn once, because the screen behind it repaints often
+    private Bitmap lines; // null until it is drawn
+
+    private static final class Shared {
+        final Bitmap lines;
+        final float density; // the user can change it in the phone's settings
+        Shared(Bitmap lines, float density) { this.lines = lines; this.density = density; }
+    }
 
     CrissCross(int background, int lineColor, float density) { this.background = background; this.density = density; color.setColor(lineColor); }
 
     @Override protected void onBoundsChange(Rect b) {
-        // A shorter screen, as when the keyboard opens, keeps its lines where they are.
-        if (b.isEmpty() || lines != null && lines.getWidth() == b.width() && lines.getHeight() >= b.height()) return;
-        lines = Bitmap.createBitmap(b.width(), b.height(), Bitmap.Config.ALPHA_8);
-        Canvas c = new Canvas(lines);
+        int w = b.width(), h = b.height();
+        if (b.isEmpty() || fits(lines, w, h)) return;
+        lines = sharedFor(w, h);
+        if (lines != null) return;
+        // The plain background shows until the lines are there. Each screen has its own request, as several can wait for the same lines.
+        DRAWING.run(() -> {
+            Bitmap ready = sharedFor(w, h), drawn = ready != null ? ready : drawn(w, h);
+            shared = new Shared(drawn, density);
+            new Handler(Looper.getMainLooper()).post(() -> { lines = drawn; invalidateSelf(); });
+        });
+    }
+
+    private Bitmap sharedFor(int w, int h) {
+        Shared s = shared;
+        return s != null && s.density == density && fits(s.lines, w, h) ? s.lines : null;
+    }
+
+    /** A shorter screen, as when the keyboard opens, keeps its lines where they are. */
+    private static boolean fits(Bitmap lines, int w, int h) { return lines != null && lines.getWidth() == w && lines.getHeight() >= h; }
+
+    private Bitmap drawn(int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+        Canvas c = new Canvas(b);
         draw(c, GAP, 255);
         draw(c, WIDE_GAP, WIDE_ALPHA);
         fade(c);
+        b.prepareToDraw();
+        return b;
     }
 
     private void draw(Canvas c, int gap, int alpha) {

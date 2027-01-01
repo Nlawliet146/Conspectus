@@ -1,6 +1,5 @@
 package app.conspectus.sorting;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,7 +19,8 @@ public final class Groups {
     /** Too broad to help in a name or a tag when the group already says it. */
     static final Set<String> GENERIC = set("travel traveling travelling traveller traveler food foodie fitness fashion style tech money music motivation motivational funny meme memes app apps learn learning home eat eating");
 
-    private static final List<String> TOPICS = new ArrayList<String>();
+    /** A topic by GroupNames.key of its name. */
+    private static final Map<String, String> TOPIC_OF_KEY = new HashMap<String, String>();
     static final Map<String, String> WORD_GROUP = new HashMap<String, String>();
     static final Set<String> PLACES = new HashSet<String>();
     static final Set<String> TRIP_WORDS = set("trip travel tour trek trekking hike itinerary guide hotel hotels stay stays resort hostel homestay camping roadtrip vacation holiday honeymoon flight visa places backpacking beach waterfall");
@@ -92,13 +92,14 @@ public final class Groups {
 
     /** The topic a group's name stands for, e.g. Style for "Fashion", or null. */
     static String topicNamed(String group) {
-        for (String t : TOPICS) if (GroupNames.same(t, group)) return t;
+        String topic = TOPIC_OF_KEY.get(GroupNames.key(group));
+        if (topic != null) return topic;
         String word = group.toLowerCase(Locale.ROOT);
         return GENERIC.contains(word) ? WORD_GROUP.get(word) : null;
     }
 
     private static void topic(String name, String words) {
-        TOPICS.add(name);
+        TOPIC_OF_KEY.put(GroupNames.key(name), name);
         for (String w : words.split(" ")) if (!WORD_GROUP.containsKey(w)) WORD_GROUP.put(w, name);
     }
     private static Set<String> set(String s) { return new HashSet<String>(Arrays.asList(s.split(" "))); }

@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.util.Log;
 import android.graphics.Bitmap;
 import app.conspectus.ConspectusApp;
@@ -34,6 +35,9 @@ import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 
 /** Reads the captions and covers of newly shared reels in the background. Waits for a connection if the phone is offline. */
 public final class LookupJob extends JobService {
@@ -96,6 +100,7 @@ public final class LookupJob extends JobService {
         settings = new AiSettings(this);
         Thread t = new Thread("captions") {
             @Override public void run() {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE); // what is on the screen goes first
                 ai = settings.analyst();
                 try {
                     for (Reel r : store.waiting()) {
@@ -134,13 +139,15 @@ public final class LookupJob extends JobService {
         if (!more) return;
         tellScreen();
 
+        FutureTask<byte[]> mp4 = new FutureTask<>(() -> askAi ? video.of(r.url) : null);
+        if (askAi) new Thread(mp4, "video").start(); // while the cover is downloading
         Bitmap cover = coverOf(r, clues);
         String picture = null;
         if (cover != null) {
             picture = UUID.randomUUID() + ".jpg";
             Pictures.saveSmall(cover, store.pictureFile(picture));
         }
-        Analysis answer = askAi ? ask(r, clues.caption, cover, store) : null;
+        Analysis answer = askAi ? ask(r, clues.caption, cover, mp4, store) : null;
         boolean used;
         if (answer != null) used = filer.analysed(r.id, answer, picture);
         else {
@@ -166,10 +173,10 @@ public final class LookupJob extends JobService {
      * @return null when the AI gave no answer, and the phone has to sort this reel itself
      * @throws IOException when the AI is only busy and there is another try left
      */
-    private Analysis ask(Reel r, String caption, Bitmap cover, SqliteReels store) throws IOException {
-        Evidence evidence = new Evidence(caption, cover == null ? null : Pictures.jpegToSend(cover), null, store.allGroups(), store.corrections(MAX_CORRECTIONS));
+    private Analysis ask(Reel r, String caption, Bitmap cover, Future<byte[]> mp4, SqliteReels store) throws IOException {
+        Evidence evidence = new Evidence(caption, null, videoFrom(mp4), store.allGroups(), store.corrections(MAX_CORRECTIONS));
         try {
-            return withVideo(r, evidence);
+            return askWith(evidence, cover);
         } catch (AnalystException e) {
             aiFailed(e);
             if (e.reason == AnalystException.Reason.BUSY && !r.lastTry()) throw new IOException("AI busy");
@@ -177,18 +184,25 @@ public final class LookupJob extends JobService {
         }
     }
 
-    /** Covers and captions often mislead, so the AI sees the video itself when Instagram offers it. Whatever is wrong with the video, the rest still gets asked. */
-    private Analysis withVideo(Reel r, Evidence evidence) throws AnalystException {
-        byte[] mp4 = null;
-        try { mp4 = video.of(r.url); } catch (IOException e) { Log.w(TAG, "Video not read: " + e.getClass().getSimpleName()); }
-        if (mp4 == null) return timed(evidence);
-        try {
-            return timed(evidence.with(mp4));
-        } catch (AnalystException e) {
-            if (e.reason != AnalystException.Reason.UNAVAILABLE) throw e;
-            Log.w(TAG, "No answer about the video, " + e.getMessage());
-            return timed(evidence);
+    /** Whatever is wrong with the video, the rest still gets asked. */
+    private static byte[] videoFrom(Future<byte[]> mp4) {
+        try { return mp4.get(); }
+        catch (ExecutionException e) { Log.w(TAG, "Video not read: " + e.getCause().getClass().getSimpleName()); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return null;
+    }
+
+    /** Covers and captions often mislead, so the AI sees the video itself when Instagram offers it. Only without one does it get the cover. */
+    private Analysis askWith(Evidence evidence, Bitmap cover) throws AnalystException {
+        if (evidence.hasVideo()) {
+            try {
+                return timed(evidence);
+            } catch (AnalystException e) {
+                if (e.reason != AnalystException.Reason.UNAVAILABLE) throw e;
+                Log.w(TAG, "No answer about the video, " + e.getMessage());
+            }
         }
+        return timed(evidence.withCover(cover == null ? null : Pictures.jpegToSend(cover)));
     }
 
     private Analysis timed(Evidence e) throws AnalystException {

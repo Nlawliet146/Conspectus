@@ -16,7 +16,7 @@ public class SqliteReelsTest {
 
     @Before public void empty() {
         store = SqliteReels.get(RuntimeEnvironment.getApplication());
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         for (String g : store.allGroups()) store.deleteGroup(g);
     }
     private Reel reel(String code, String group, String word) {

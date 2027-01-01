@@ -119,11 +119,13 @@ public final class GeminiAnalyst implements Analyst {
                 send(c, body, video);
             }
             int status = c.getResponseCode();
+            // No disconnect after an answer: the connection is kept for the next reel, which saves setting up a new one.
             if (status == 200) return text(c.getInputStream());
             throw refusal(status, text(c.getErrorStream()));
         } catch (IOException e) {
+            if (c != null) c.disconnect();
             throw new AnalystException(AnalystException.Reason.UNAVAILABLE, e.getClass().getSimpleName());
-        } finally { if (c != null) c.disconnect(); }
+        }
     }
 
     private static void send(HttpURLConnection c, String body, byte[] video) throws IOException {
