@@ -52,6 +52,12 @@ public class GeminiAnalystTest {
         assertArrayEquals(video, Base64.getDecoder().decode(parts.getJSONObject(1).getJSONObject("inlineData").getString("data")));
         assertEquals("MEDIA_RESOLUTION_LOW", sent.getJSONObject("generationConfig").getString("mediaResolution"));
     }
+    @Test public void keepsTheConnectionForTheNextReel() throws Exception {
+        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Travel\",\"tags\":[],\"confidence\":1}");
+        ask(); ask();
+        assertEquals(0, server.takeRequest().getSequenceNumber());
+        assertEquals(1, server.takeRequest().getSequenceNumber());
+    }
     @Test public void noGroupAndLowConfidenceAreDoubtful() throws Exception {
         reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Anime\",\"tags\":[],\"confidence\":1}");
         assertEquals("Anime", ask().group);

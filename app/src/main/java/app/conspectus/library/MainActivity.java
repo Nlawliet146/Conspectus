@@ -16,12 +16,13 @@ import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.lookup.ReelInbox;
 import app.conspectus.reels.GroupSummary;
-import app.conspectus.reels.Reel;
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
 import app.conspectus.settings.BackupActions;
 import app.conspectus.settings.SettingsActivity;
+import app.conspectus.ui.Background;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
 import java.util.List;
@@ -37,13 +38,30 @@ public final class MainActivity extends Activity {
     private EditText link, search;
     private TextView linkMessage;
     private MosaicLayout mosaic;
-    private boolean toldDamaged;
+    private final Background background = new Background();
+    private List<GroupSummary> shownGroups; // null before the first time
+    private boolean toldDamaged, opened;
+
+    /** What the library holds for this screen at one moment. */
+    private static final class Found {
+        final String words;
+        final List<ListedReel> reels;
+        final List<GroupSummary> groups; // null while searching, when they are not shown
+        final boolean damaged;
+        Found(SqliteReels store, String words) {
+            this.words = words;
+            reels = store.find(null, words);
+            groups = words.isEmpty() ? GroupTiles.arrange(store.groups()) : null;
+            damaged = store.damaged(); // found by reading, so last
+        }
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        store = SqliteReels.get(this);
+        read(""); // while the screen is still being built
         setContentView(R.layout.home);
         Ui.prepare(this);
-        store = SqliteReels.get(this);
         limitBox = new LimitBox(this);
         View top = addTop();
         Ui.wrapTyping(top);
@@ -85,13 +103,13 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); });
-        refresh();
-        if (store.damaged() && !toldDamaged) tellDamaged(); // found by reading, so not before refresh
+        if (opened) refresh(); // the first time, onCreate has asked already
+        opened = true;
         limitBox.update();
-        if (!store.waiting().isEmpty()) LookupJob.start(this);
+        background.run(() -> { if (!store.waiting().isEmpty()) LookupJob.start(getApplicationContext()); });
     }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
-    @Override protected void onDestroy() { super.onDestroy(); limitBox.hide(); }
+    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); limitBox.hide(); }
 
     @Override protected void onActivityResult(int request, int result, Intent data) { backup.picked(request, result, data); }
 
@@ -112,38 +130,35 @@ public final class MainActivity extends Activity {
 
     private void tell(String message) { linkMessage.setText(message); linkMessage.setVisibility(View.VISIBLE); }
 
-    private void refresh() {
-        String words = search.getText().toString().trim();
-        boolean searching = !words.isEmpty();
-        List<Reel> reels = store.find(null, words);
-        cards.show(reels);
-        boolean nothingSaved = reels.isEmpty() && !searching, nothingFound = reels.isEmpty() && searching;
+    private void refresh() { read(search.getText().toString().trim()); }
+    private void read(String words) { background.latest(() -> new Found(store, words), this::show); }
+
+    private void show(Found f) {
+        boolean searching = !f.words.isEmpty(), nothing = f.reels.isEmpty(), nothingSaved = nothing && !searching, nothingFound = nothing && searching;
+        cards.show(f.reels);
         // While searching, the results get the room.
         show(R.id.banner, !searching);
         show(R.id.search, !nothingSaved);
         show(R.id.mosaic, !searching && !nothingSaved);
-        show(R.id.heading, !reels.isEmpty());
+        show(R.id.heading, !nothing);
         show(R.id.firstReel, nothingSaved);
         show(R.id.empty, nothingFound);
         ((TextView) findViewById(R.id.heading)).setText(searching ? R.string.found : R.string.just_saved);
-        if (!searching) showGroups(GroupTiles.arrange(store.groups()));
+        if (!searching && !nothingSaved && !f.groups.equals(shownGroups)) showGroups(f.groups);
+        if (f.damaged && !toldDamaged) tellDamaged();
     }
 
     private void show(int view, boolean visible) { findViewById(view).setVisibility(visible ? View.VISIBLE : View.GONE); }
 
     private void showGroups(List<GroupSummary> groups) {
-        mosaic.removeAllViews();
+        shownGroups = groups;
         int shown = Math.min(groups.size(), MosaicLayout.MAX_TILES - 1), hidden = groups.size() - shown;
-        for (int i = 0; i < shown; i++) GroupTiles.show(this, addTile(), groups.get(i), i == 0);
-        View more = addTile();
+        if (mosaic.getChildCount() > shown + 1) mosaic.removeViews(shown + 1, mosaic.getChildCount() - shown - 1);
+        while (mosaic.getChildCount() <= shown) mosaic.addView(Ui.tile(this, mosaic));
+        for (int i = 0; i < shown; i++) GroupTiles.show(this, mosaic.getChildAt(i), groups.get(i), i == 0);
+        View more = mosaic.getChildAt(shown);
         GroupTiles.showPlain(more, R.drawable.more_tile, getText(R.string.more),
             hidden == 0 ? getString(R.string.all_groups) : getResources().getQuantityString(R.plurals.more_groups, hidden, hidden));
         more.setOnClickListener(v -> startActivity(new Intent(this, GroupsActivity.class)));
-    }
-
-    private View addTile() {
-        View tile = Ui.tile(this, mosaic);
-        mosaic.addView(tile);
-        return tile;
     }
 }

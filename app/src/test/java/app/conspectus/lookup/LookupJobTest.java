@@ -2,6 +2,7 @@ package app.conspectus.lookup;
 
 import static org.junit.Assert.*;
 
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
@@ -18,7 +19,7 @@ import org.robolectric.annotation.Config;
 public class LookupJobTest {
     @Test public void anOddReelDoesNotCrashTheAppForEver() throws Exception {
         SqliteReels store = SqliteReels.get(RuntimeEnvironment.getApplication());
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         new ReelFiler(store).share(null, "https://www.instagram.com/reel/DAbc12345/", "Reel");
         int lookups = 0;
         for (; !store.waiting().isEmpty() && lookups < 5; lookups++) {

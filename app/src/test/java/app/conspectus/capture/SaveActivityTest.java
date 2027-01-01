@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.TextView;
 import app.conspectus.R;
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
@@ -31,7 +32,7 @@ public class SaveActivityTest {
 
     @Before public void oneReelWaiting() {
         store = SqliteReels.get(app);
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         filer = new ReelFiler(store);
         reel = filer.share(null, LINK, "Reel").reel;
     }

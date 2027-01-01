@@ -24,7 +24,7 @@ import java.util.UUID;
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
     private static SqliteReels instance;
-    private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged";
+    private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged", NEWEST_FIRST = "saved_at DESC, id DESC";
     private final Context app;
     private volatile Runnable changed = () -> {};
 
@@ -222,7 +222,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     }
 
     /** Newest first. Every search word must appear in the name, group, tags, note or cover text. */
-    public List<Reel> find(String group, String search) {
+    public List<ListedReel> find(String group, String search) {
         StringBuilder w = new StringBuilder("1=1");
         List<String> args = new ArrayList<String>();
         if (group != null) { w.append(" AND grp=?"); args.add(group); }
@@ -231,12 +231,22 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
             w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note || ' ' || cover_text) LIKE ? ESCAPE '\\'");
             args.add("%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
-        return query(w.toString(), args.toArray(new String[0]));
+        List<ListedReel> out = new ArrayList<ListedReel>();
+        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "saved_at", "tags", "tries", "doubtful"}, w.toString(), args.toArray(new String[0]), null, null, NEWEST_FIRST);
+        try {
+            while (c.moveToNext()) {
+                Reel r = new Reel();
+                r.id = c.getLong(0); r.url = c.getString(1); r.video = c.getString(2); r.name = c.getString(3); r.group = c.getString(4);
+                r.savedAt = c.getLong(5); r.tags = c.getString(6); r.tries = c.getInt(7); r.check = c.getInt(8) != 0;
+                out.add(new ListedReel(r));
+            }
+        } finally { c.close(); }
+        return out;
     }
 
     private List<Reel> query(String where, String[] args) {
         List<Reel> out = new ArrayList<Reel>();
-        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later", "edited_at"}, where, args, null, null, "saved_at DESC, id DESC");
+        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later", "edited_at"}, where, args, null, null, NEWEST_FIRST);
         try {
             while (c.moveToNext()) {
                 Reel r = new Reel();

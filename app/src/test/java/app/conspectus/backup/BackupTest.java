@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import android.content.Context;
 import android.net.Uri;
+import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
 import java.io.File;
@@ -35,7 +36,7 @@ public class BackupTest {
     @Before public void twoReelsBackedUp() throws IOException {
         app = RuntimeEnvironment.getApplication();
         store = SqliteReels.get(app);
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         add("first1"); add("second");
         file = folder.newFile();
         Backup.save(app, Uri.fromFile(file));
@@ -53,7 +54,7 @@ public class BackupTest {
     }
 
     @Test public void anEmptyLibraryNeverReplacesABackup() throws IOException {
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         Backup.update(app);
         assertEquals(2, reelsInFile());
     }
@@ -102,7 +103,7 @@ public class BackupTest {
         add("third1");
         assertTrue(Backup.saveAgain(app));
         assertEquals(3, reelsInFile());
-        for (Reel r : store.find(null, "")) store.delete(r);
+        for (ListedReel r : store.find(null, "")) store.delete(store.byId(r.id));
         assertFalse(Backup.saveAgain(app));
         assertEquals("an empty library leaves the file alone", 3, reelsInFile());
 

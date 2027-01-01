@@ -6,6 +6,7 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Process;
 
 /** Updates the user's backup file some time after the library changed, once for many changes. */
 public final class BackupJob extends JobService {
@@ -23,7 +24,7 @@ public final class BackupJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters p) {
-        new Thread(() -> jobFinished(p, !Backup.update(this)), "backup").start();
+        new Thread(() -> { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); jobFinished(p, !Backup.update(this)); }, "backup").start();
         return true;
     }
     @Override public boolean onStopJob(JobParameters p) { return true; }

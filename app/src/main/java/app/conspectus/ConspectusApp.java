@@ -25,7 +25,7 @@ public final class ConspectusApp extends Application implements Application.Acti
     // The share step shows nothing, so the user is still in Instagram.
     @Override public void onActivityStarted(Activity a) {
         if (a instanceof ShareActivity) return;
-        if (visible++ == 0 && new AiSettings(this).out()) LookupJob.tryAiAgain(this);
+        if (visible++ == 0 && new AiSettings(this).out()) new Thread(() -> LookupJob.tryAiAgain(this), "ask-again").start();
     }
     @Override public void onActivityStopped(Activity a) { if (!(a instanceof ShareActivity)) visible--; }
     @Override public void onActivityCreated(Activity a, Bundle b) {}
