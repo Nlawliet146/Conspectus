@@ -61,19 +61,25 @@ public class BackupTest {
 
     @Test public void aDamagedLibraryIsKeptAndNeverReplacesABackup() throws IOException {
         File database = new File(store.getReadableDatabase().getPath()); // the store outlives one test's folders
+        int keptBefore = setAside(database);
         damage(database);
         add("afterwards");
         Backup.update(app);
         assertEquals("the good backup stays", 2, reelsInFile());
         assertTrue("and Settings says that it is out of date", Backup.failed(app));
         assertTrue(store.damaged());
-        String[] kept = new File(database.getParentFile().getParentFile(), "no_backup").list((d, n) -> n.startsWith("reels.db.damaged") && !n.contains("-journal") && !n.contains("-wal") && !n.contains("-shm"));
-        assertEquals(1, kept.length);
+        assertEquals("set aside once", keptBefore + 1, setAside(database));
 
         assertEquals(2, Backup.restore(app, Uri.fromFile(file)));
         assertFalse(store.damaged());
         Backup.update(app);
         assertEquals("backups go on with everything in them", 3, reelsInFile());
+    }
+
+    /** How many damaged libraries are kept. Other tests leave theirs in the same folder. */
+    private static int setAside(File database) {
+        String[] kept = new File(database.getParentFile().getParentFile(), "no_backup").list((d, n) -> n.matches("reels\\.db\\.damaged-\\d+"));
+        return kept == null ? 0 : kept.length;
     }
 
     /** Overwrites the file while it is closed, as a failing storage chip would. */

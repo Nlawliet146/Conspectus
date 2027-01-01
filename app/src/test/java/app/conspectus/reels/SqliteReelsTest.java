@@ -87,4 +87,16 @@ public class SqliteReelsTest {
         assertFalse(store.damaged());
         store.deleteGroup("Travel"); // forgets its words too
     }
+
+    @Test public void twoThreadsThatFindTheSameDamageSetItAsideOnce() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        android.database.sqlite.SQLiteDatabase damaged = store.getWritableDatabase();
+        SqliteReels.setAside(app, damaged);
+        reel("savedAfterwards", "Travel", "snow");
+        SqliteReels.setAside(app, damaged); // the other thread comes late
+        store.close();
+        assertEquals("the new list stays", 1, store.find(null, "").size());
+        store.deleteGroup("Travel");
+        store.damageSettled();
+    }
 }
