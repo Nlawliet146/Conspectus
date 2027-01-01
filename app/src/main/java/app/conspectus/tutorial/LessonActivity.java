@@ -61,6 +61,7 @@ public final class LessonActivity extends Activity {
         boolean tap = step.action == Step.Action.TAP, type = step.action == Step.Action.TYPE, read = step.action == Step.Action.READ;
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(), 0);
         screens.show(step, stage);
+        Ui.wrapTyping(stage);
         scrolled = false;
         // Nothing on a practice screen works, except the field that the lesson asks to type in.
         stage.setDescendantFocusability(type ? ViewGroup.FOCUS_BEFORE_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
