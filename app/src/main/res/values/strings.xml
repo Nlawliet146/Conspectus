@@ -6,6 +6,12 @@
     <string name="none_body">Try a shorter word.</string>
     <string name="save_title">Save reel</string>
     <string name="edit_title">Edit reel</string>
+    <string name="summary_label">Summary</string>
+    <string name="summarize">Summarize with AI</string>
+    <string name="summarizing">Summarizing…</string>
+    <string name="summary_limit">The free Gemini limit is reached. Try again later.</string>
+    <string name="summary_nothing">There is nothing to summarize. The reel may be private or deleted.</string>
+    <string name="summary_unavailable">The summary did not work this time. Check your internet and try again.</string>
     <string name="link_label">Instagram link</string>
     <string name="link_hint">Paste the reel link</string>
     <string name="note_label">Title</string>
@@ -45,7 +51,7 @@
     <string name="check">Check</string>
     <string name="ai_title">Connect your AI</string>
     <string name="ai_body">Gemini, Google’s AI, sorts and names reels more accurately than this phone can alone. A key is free with a Google account.</string>
-    <string name="ai_privacy">With a key, Google gets each new reel’s caption and its video or cover, and also your group names and how you sorted earlier reels. A video can be up to 13 MB. On the free plan, Google may use all this to improve its products.</string>
+    <string name="ai_privacy">With a key, Google gets each new reel’s caption and its video or cover, and also your group names and how you sorted earlier reels. A video can be up to 13 MB. If you tap Summarize with AI, Google gets that reel again. On the free plan, Google may use all this to improve its products.</string>
     <string name="welcome_title">Connect Gemini</string>
     <string name="skip">Skip for now</string>
     <string name="done">Done</string>

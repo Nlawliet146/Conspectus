@@ -88,6 +88,7 @@ public final class SaveActivity extends Activity {
         }
         filling = false;
         showMode();
+        new SummarySection(this, reel).show();
         showGroups();
         if (fresh && reel.id == 0) suggest();
 
