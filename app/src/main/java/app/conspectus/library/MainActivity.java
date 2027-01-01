@@ -142,7 +142,7 @@ public final class MainActivity extends Activity {
     }
 
     private View addTile() {
-        View tile = GroupTiles.inflate(this, mosaic);
+        View tile = Ui.tile(this, mosaic);
         mosaic.addView(tile);
         return tile;
     }
