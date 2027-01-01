@@ -19,6 +19,8 @@ You can change any of it later. Tap a reel in the list to open it again. You can
   See [the decision](docs/decisions/0003-the-users-own-ai.md).
 - Without a key, sorting uses word lists on the phone (`sorting/Groups.java`), with no account.
 - When you choose a group yourself, the app remembers those words for next time.
+- **Backup.** The library can be kept in a file, for example in Google Drive, and restored on a new phone.
+  See [the decision](docs/decisions/0004-backup-to-a-file.md).
 - A reel you saved with Instagram's own Download button can be shared as a video. The app keeps a copy.
 
 ## Code
@@ -34,11 +36,12 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `ai` | Asks the AI that the user connected | nothing else |
 | `settings` | Keeps the AI key, and the screen for it | `ai` |
 | `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover`, `ai`, `settings` |
+| `backup` | Saves the library to a file the user chose, and restores it | `reels`, `lookup` |
 | `capture` | Share menu and edit screen | all above |
 | `library` | Home screen, groups, search, opening a reel | all above |
 | `ui` | Shared look: background, group colours, small screen helpers | nothing else |
 
-Needs Android 8 or newer.
+Needs Android 12 or newer.
 
 ## Build
 

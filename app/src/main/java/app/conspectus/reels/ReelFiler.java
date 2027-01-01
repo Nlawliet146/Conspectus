@@ -115,6 +115,7 @@ public final class ReelFiler {
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
         r.check = false; // the user has had a look
+        r.editedAt = System.currentTimeMillis();
         r.askAiLater = false;
         if (bare && r.url != null) r.wantCaption(); else r.noCaptionNeeded();
         if (groupChosen && !r.group.equals(Groups.UNSORTED))

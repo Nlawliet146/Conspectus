@@ -21,7 +21,9 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** The user's AI key, encrypted with a key that never leaves the phone. Not part of any backup (see res/xml). */
 public final class AiSettings {
-    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed", LIMITED_AT = "limited_at", FAILS = "fails", OUT_DISMISSED = "out_dismissed";
+    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed", LIMITED_AT = "limited_at", FAILS = "fails", OUT_DISMISSED = "out_dismissed", INTRO_DONE = "intro_done";
+    /** Where a Google account gets its free key. */
+    public static final String MAKE_KEY = "https://aistudio.google.com/apikey";
     /** From limitNotice: Gemini keeps failing and Google gave no reason. */
     public static final long UNKNOWN_RESET = Long.MAX_VALUE;
     /** A single failure is normal and not worth a warning. */
@@ -35,6 +37,27 @@ public final class AiSettings {
     public AiSettings(Context c) { prefs = c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE); }
 
     public boolean connected() { return prefs.contains(SAVED_KEY); }
+
+    /** True until the step that offers a free key was finished or skipped once. */
+    public boolean introDue() { return !connected() && !prefs.getBoolean(INTRO_DONE, false); }
+    public void introDone() { prefs.edit().putBoolean(INTRO_DONE, true).apply(); }
+
+    /**
+     * Checks a pasted key with Google and keeps it if it is real. Takes a moment, so never call it on the main thread.
+     * @return what was wrong with it, or null when it is connected
+     * @throws GeneralSecurityException or IOException when this phone cannot store it safely
+     */
+    public AnalystException.Reason connect(String key) throws GeneralSecurityException, IOException {
+        try {
+            analystFor(key).checkKey();
+        } catch (AnalystException e) {
+            // Being over a limit still means that the key is real.
+            if (e.reason != AnalystException.Reason.LIMIT_REACHED && e.reason != AnalystException.Reason.BUSY) return e.reason;
+        }
+        save(key);
+        introDone();
+        return null;
+    }
 
     /** The AI to ask, or null when none is connected, its key was refused or its limit was reached minutes ago. */
     public Analyst analyst() {
@@ -100,7 +123,7 @@ public final class AiSettings {
         prefs.edit().putString(SAVED_KEY, Base64.encodeToString(both, Base64.NO_WRAP)).remove(PROBLEM).remove(LIMIT_ENDS).remove(FAILS).remove(OUT_DISMISSED).apply();
     }
 
-    void remove() { prefs.edit().clear().apply(); }
+    void remove() { prefs.edit().clear().putBoolean(INTRO_DONE, true).apply(); }
 
     private String read() {
         String saved = prefs.getString(SAVED_KEY, null);

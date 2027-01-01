@@ -6,7 +6,6 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -57,7 +56,7 @@ public final class LookupJob extends JobService {
         JobScheduler s = c.getSystemService(JobScheduler.class);
         if (s.getPendingJob(JOB) != null) return;
         JobInfo.Builder b = new JobInfo.Builder(JOB, new ComponentName(c, LookupJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
-        if (Build.VERSION.SDK_INT >= 31) b.setExpedited(true);
+        b.setExpedited(true);
         s.schedule(b.build());
     }
 
@@ -132,8 +131,7 @@ public final class LookupJob extends JobService {
         if (!more) return;
         tellScreen();
 
-        Bitmap cover = null;
-        if (!clues.coverUrl.isEmpty()) try (InputStream in = Http.open(clues.coverUrl)) { cover = in == null ? null : Pictures.decode(in); }
+        Bitmap cover = coverOf(r, clues);
         String picture = null;
         if (cover != null) {
             picture = UUID.randomUUID() + ".jpg";
@@ -147,6 +145,18 @@ public final class LookupJob extends JobService {
             used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.out());
         }
         store.deleteFiles(null, used ? r.picture : picture); // the one that is not in use
+    }
+
+    /** @return null when there is no cover, or it could not be read on the last try: the caption alone is better than nothing */
+    private static Bitmap coverOf(Reel r, ReelClues clues) throws IOException {
+        if (clues.coverUrl.isEmpty()) return null;
+        try (InputStream in = Http.open(clues.coverUrl)) {
+            return in == null ? null : Pictures.decode(in);
+        } catch (IOException e) {
+            if (!r.lastTry() || clues.caption.isEmpty()) throw e;
+            Log.w(TAG, "Going on without the cover: " + e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     /**
