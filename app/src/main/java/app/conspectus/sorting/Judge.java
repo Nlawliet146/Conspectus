@@ -24,9 +24,9 @@ public final class Judge {
         }
         if (said.sorted()) {
             if (said.group.equals(seen)) return new Verdict(said, false);
-            if (!spam) return new Verdict(said, seen != null || meme);
+            if (!spam) return meme ? new Verdict(said.group, Sorter.opening(coverText), said.tags, true) : new Verdict(said, seen != null);
         }
-        if (meme) return new Verdict(groups.ofTopic("Meme"), written.name, written.tags, true);
+        if (meme) return new Verdict(groups.ofTopic("Meme"), Sorter.opening(coverText), written.tags, true);
         if (seen != null) return new Verdict(seen, "", "", true);
         // A spam caption that nothing backs up must not name the reel. It stays searchable as the note.
         if (spam) return new Verdict(Groups.UNSORTED, "", "", true);
