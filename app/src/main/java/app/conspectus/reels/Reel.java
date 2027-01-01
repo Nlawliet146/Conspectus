@@ -18,11 +18,15 @@ public final class Reel {
     /** The clues disagree or look like spam, so the user should have a look. */
     public boolean check;
     public long savedAt;
+    /** Sorted by the phone only because the AI limit was reached, so the AI should still have a look. */
+    boolean askAiLater;
     /** How often reading the caption was tried, or NO_LOOKUP when there is nothing left to read. */
     int tries = NO_LOOKUP;
 
     /** True while the app still means to read this reel's caption. */
     public boolean waiting() { return url != null && tries >= 0 && tries < MAX_TRIES; }
+    /** True when there is no further try after this one. */
+    public boolean lastTry() { return tries >= MAX_TRIES - 1; }
     void wantCaption() { tries = 0; }
     void lookupFailed() { tries++; }
     void noCaptionNeeded() { tries = NO_LOOKUP; }

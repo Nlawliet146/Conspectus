@@ -15,6 +15,11 @@ public class ClueParsingTest {
     @Test(expected = JSONException.class) public void aLoginPageIsNotASummary() throws JSONException { ReelSummary.cluesIn("<!DOCTYPE html><html>"); }
     @Test(expected = JSONException.class) public void aChangedAnswerIsNotEmpty() throws JSONException { ReelSummary.cluesIn("{\"status\":\"ok\"}"); }
 
+    @Test public void findsTheVideoOnlyOnInstagramsServers() {
+        assertEquals("https://scontent.cdninstagram.com/v/a.mp4?x=1&y=2", ReelVideo.linkIn("{\\\"video_url\\\":\\\"https:\\\\\\/\\\\\\/scontent.cdninstagram.com\\\\\\/v\\\\\\/a.mp4?x=1\\\\u0026y=2\\\",\\\"z\\\":1}"));
+        assertNull(ReelVideo.linkIn("{\\\"video_url\\\":\\\"https:\\/\\/evil.example\\/a.mp4\\\"}"));
+        assertNull(ReelVideo.linkIn("{\\\"video_url\\\":null}"));
+    }
     @Test public void readsThePage() {
         assertEquals("Snow &amp; \"Shimla\" ❄\n#shimla", PublicReelPage.cluesIn(
             "<meta property=\"og:title\" content=\"Asha on Instagram: &quot;Snow &amp;amp; &quot;Shimla&quot; &#x2744;\n#shimla&quot;\" />").caption);

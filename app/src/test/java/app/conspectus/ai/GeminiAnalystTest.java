@@ -20,7 +20,7 @@ public class GeminiAnalystTest {
     private Analysis ask() throws AnalystException {
         server.enqueue(new MockResponse().setResponseCode(status).setBody(reply));
         return new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort")
-            .analyse(new Evidence("Snow ❄", new byte[]{1, 2, 3}, Arrays.asList("Travel", "To sort"), Collections.singletonList("zumba: Dance")));
+            .analyse(new Evidence("Snow ❄", new byte[]{1, 2, 3}, null, Arrays.asList("Travel", "To sort"), Collections.singletonList("zumba: Dance")));
     }
     private static String answer(String json) throws org.json.JSONException {
         return new JSONObject().put("candidates", Collections.singletonList(new JSONObject().put("content", new JSONObject()
@@ -50,7 +50,8 @@ public class GeminiAnalystTest {
         status = 400; reply = "{\"error\":{\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}"; failsWith(AnalystException.Reason.KEY_REFUSED);
         reply = "{\"error\":{}}"; failsWith(AnalystException.Reason.UNAVAILABLE);
         status = 403; failsWith(AnalystException.Reason.KEY_REFUSED);
-        status = 429; failsWith(AnalystException.Reason.LIMIT_REACHED);
+        status = 429; reply = "{\"error\":{\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\"}]}]}}"; failsWith(AnalystException.Reason.LIMIT_REACHED);
+        reply = "{\"error\":{\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"}]}]}}"; failsWith(AnalystException.Reason.BUSY);
         status = 503; failsWith(AnalystException.Reason.UNAVAILABLE);
         status = 200; reply = "{\"candidates\":[]}"; failsWith(AnalystException.Reason.UNAVAILABLE); // blocked by Google's filters
         reply = answer("not json"); failsWith(AnalystException.Reason.UNAVAILABLE);

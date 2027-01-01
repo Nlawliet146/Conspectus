@@ -16,6 +16,7 @@ import java.util.Set;
 
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
+    private static final int MAX_GROUP_NAME = 30;
     private static SqliteReels instance;
     private final Context app;
 
@@ -24,13 +25,22 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return instance;
     }
 
-    private SqliteReels(Context c) { super(c, "reels.db", null, 1); app = c; }
+    private SqliteReels(Context c) { super(c, "reels.db", null, 2); app = c; }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
+        createGroups(db);
     }
-    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {}
+    private static void createGroups(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE groups(name TEXT PRIMARY KEY COLLATE NOCASE)");
+    }
+    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
+        if (from < 2) {
+            db.execSQL("ALTER TABLE reels ADD COLUMN ai_later INTEGER NOT NULL DEFAULT 0");
+            createGroups(db);
+        }
+    }
 
     public File videoFile(String name) { return file("videos", name); }
     public File pictureFile(String name) { return file("pictures", name); }
@@ -66,7 +76,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private static ContentValues row(Reel r) {
         ContentValues v = new ContentValues();
         v.put("url", r.url); v.put("video", r.video); v.put("picture", r.picture); v.put("name", r.name); v.put("grp", r.group);
-        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("cover_text", r.coverText); v.put("doubtful", r.check ? 1 : 0); v.put("saved_at", r.savedAt);
+        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("cover_text", r.coverText); v.put("doubtful", r.check ? 1 : 0); v.put("ai_later", r.askAiLater ? 1 : 0); v.put("saved_at", r.savedAt);
         return v;
     }
 
@@ -87,6 +97,11 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         for (Reel r : query("url IS NOT NULL AND tries >= 0", null)) if (r.waiting()) out.add(0, r);
         return out;
     }
+    /** Puts the reels that missed the AI back in the queue. */
+    public void askAiNow() {
+        getWritableDatabase().execSQL("UPDATE reels SET tries=0, ai_later=0 WHERE ai_later=1");
+    }
+
     /** Every group a reel can go to: the built-in ones and the user's own. */
     public List<String> allGroups() {
         Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
@@ -121,26 +136,52 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
 
     private List<Reel> query(String where, String[] args) {
         List<Reel> out = new ArrayList<Reel>();
-        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful"}, where, args, null, null, "saved_at DESC, id DESC");
+        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later"}, where, args, null, null, "saved_at DESC, id DESC");
         try {
             while (c.moveToNext()) {
                 Reel r = new Reel();
                 r.id = c.getLong(0); r.url = c.getString(1); r.video = c.getString(2); r.name = c.getString(3);
                 r.group = c.getString(4); r.note = c.getString(5); r.savedAt = c.getLong(6); r.tags = c.getString(7); r.tries = c.getInt(8);
-                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0;
+                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0; r.askAiLater = c.getInt(12) != 0;
                 out.add(r);
             }
         } finally { c.close(); }
         return out;
     }
 
-    /** Groups in use. Most reels first, and for a tie the group with the newest reel. */
+    /** Groups in use, empty ones the user made, and always To sort. Most reels first, and for a tie the group with the newest reel. */
     public List<GroupSummary> groups() {
         List<GroupSummary> out = new ArrayList<GroupSummary>();
+        Set<String> seen = new LinkedHashSet<String>();
         // With MAX(), SQLite takes the other plain columns, here the name, from that same newest row.
         Cursor c = getReadableDatabase().rawQuery("SELECT grp, COUNT(*), SUM(doubtful), name, MAX(saved_at) AS newest FROM reels GROUP BY grp ORDER BY COUNT(*) DESC, newest DESC", null);
-        try { while (c.moveToNext()) out.add(new GroupSummary(c.getString(0), c.getInt(1), c.getInt(2), c.getString(3))); } finally { c.close(); }
+        try { while (c.moveToNext()) { out.add(new GroupSummary(c.getString(0), c.getInt(1), c.getInt(2), c.getString(3))); seen.add(c.getString(0)); } } finally { c.close(); }
+        List<String> empty = ownGroups();
+        empty.add(Groups.UNSORTED);
+        for (String g : empty) if (seen.add(g)) out.add(new GroupSummary(g, 0, 0, null));
         return out;
+    }
+
+    private List<String> ownGroups() {
+        List<String> out = new ArrayList<String>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT name FROM groups ORDER BY name", null);
+        try { while (c.moveToNext()) out.add(c.getString(0)); } finally { c.close(); }
+        return out;
+    }
+
+    /** @return the group's name, which is the existing one if only capitals differ, or null when nothing was typed */
+    public String addGroup(String typed) {
+        String name = typed.trim().replaceAll("\\s+", " ");
+        if (name.length() > MAX_GROUP_NAME) name = name.substring(0, MAX_GROUP_NAME).trim();
+        if (name.isEmpty()) return null;
+        for (String g : allGroups()) if (g.equalsIgnoreCase(name)) return g;
+        getWritableDatabase().execSQL("INSERT OR IGNORE INTO groups VALUES(?)", new Object[]{name});
+        return name;
+    }
+
+    /** Only removes a group that the user made and that has no reels. */
+    public void removeGroup(String name) {
+        getWritableDatabase().execSQL("DELETE FROM groups WHERE name=? AND NOT EXISTS(SELECT 1 FROM reels WHERE grp=?)", new Object[]{name, name});
     }
 
     @Override public Map<String, Map<String, Integer>> learned() {

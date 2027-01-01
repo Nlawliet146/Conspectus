@@ -10,5 +10,13 @@
 - Claude and Gemini *subscriptions* cannot be used: neither company lets other apps use them. A Claude API key could be a second `Analyst`.
 - No key of ours is ever shipped. A paid version would need a server and billing.
 
-Next step for doubtful reels: let Gemini see the video. The owner agreed to that. Instagram offers a video link for only some reels,
-and for none of the three test reels, so it is not built yet.
+## When Gemini is unsure
+
+The app then also sends the video, if Instagram's public embed offers one of at most 8 MB. About 1 in 6 reels tried had one.
+The video is held in memory for that one request and never written to the phone. The owner agreed to this.
+
+## When the free limit runs out
+
+Google's daily limit starts again at midnight in California. Until then the phone sorts new reels. The user gets one notification
+if the app is closed, or a warning box if it is open. Afterwards Gemini looks again at the reels that ended in **Check** or **To sort**,
+unless the user edited them.

@@ -10,7 +10,7 @@ caption, signed out, once per shared reel.
 - A refusal from Instagram is retried at most three times with growing pauses. The app does not sign in, disguise itself or work around it.
 - Meta's rules do not allow automated reading without permission. The owner accepted this for personal use.
   Revisit it before publishing the app.
-- The video is never downloaded.
+- The video is not downloaded, except for unsure reels when the user connected an AI. See [decision 3](0003-the-users-own-ai.md).
 
 Captions can be vague or misleading. The cover is the second witness, see [decision 2](0002-reading-covers.md).
 

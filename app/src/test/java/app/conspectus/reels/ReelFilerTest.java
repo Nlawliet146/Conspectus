@@ -55,7 +55,7 @@ public class ReelFilerTest {
         filer.captionRead(r.id, "Japan makes electricity from footsteps", true);
         assertEquals("To sort | Reel, 1 Jan | true", r.group + " | " + r.name + " | " + r.check);
         assertTrue(r.waiting());
-        assertTrue(filer.coverRead(r.id, "Paneer recipe", Collections.emptyList(), "a.jpg"));
+        assertTrue(filer.coverRead(r.id, "Paneer recipe", Collections.emptyList(), "a.jpg", false));
         assertEquals("Food | Paneer Recipe | true | a.jpg", r.group + " | " + r.name + " | " + r.check + " | " + r.picture);
         assertFalse(r.waiting());
         filer.saveEdited(r, false, false);
@@ -67,9 +67,21 @@ public class ReelFilerTest {
         for (int i = 0; i < 3; i++) filer.lookupFailed(r.id);
         assertEquals("Snow Shimla Trip", r.name);
         assertFalse(r.waiting());
-        assertFalse(filer.coverRead(r.id, "late", Collections.emptyList(), "a.jpg"));
+        assertFalse(filer.coverRead(r.id, "late", Collections.emptyList(), "a.jpg", false));
     }
 
+    @Test public void onlyDoubtfulReelsGoToTheAiAfterItsLimit() {
+        Reel clear = filer.share(null, LINK, "x").reel;
+        filer.captionRead(clear.id, "Snow in Shimla", true);
+        filer.coverRead(clear.id, "", Collections.emptyList(), null, true);
+        assertFalse(clear.askAiLater);
+        Reel vague = filer.share(null, "https://www.instagram.com/reel/other_1/", "x").reel;
+        filer.captionRead(vague.id, "wow", true);
+        filer.coverRead(vague.id, "", Collections.emptyList(), null, true);
+        assertTrue(vague.askAiLater);
+        filer.saveEdited(vague, false, false);
+        assertFalse(vague.askAiLater);
+    }
     @Test public void theUsersAiDecidesWhenItAnswers() {
         Reel r = filer.share(null, LINK, "x").reel;
         filer.captionRead(r.id, "Japan makes electricity from footsteps", true);

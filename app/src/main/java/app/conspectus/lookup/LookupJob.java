@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.graphics.Bitmap;
+import app.conspectus.ConspectusApp;
 import app.conspectus.ai.Analysis;
 import app.conspectus.ai.Analyst;
 import app.conspectus.ai.AnalystException;
@@ -23,10 +24,12 @@ import app.conspectus.instagram.PublicReelPage;
 import app.conspectus.instagram.ReelClues;
 import app.conspectus.instagram.ReelSource;
 import app.conspectus.instagram.ReelSummary;
+import app.conspectus.instagram.ReelVideo;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
+import app.conspectus.settings.LimitNotice;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
@@ -35,15 +38,17 @@ import java.util.UUID;
 
 /** Reads the captions and covers of newly shared reels in the background. Waits for a connection if the phone is offline. */
 public final class LookupJob extends JobService {
-    private static final int JOB = 1;
+    private static final int JOB = 1, JOB_AFTER_LIMIT = 2;
     private static final String TAG = "ConspectusLookup";
     private static final int MAX_CORRECTIONS = 40;
     private static Runnable onChange;
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final ReelVideo video = new ReelVideo();
     private final ReelSource source = new ReelSummary(new PublicReelPage());
     private volatile Thread worker;
     // Used only by the worker.
+    private AiSettings settings;
     private Analyst ai;
     private CoverReader eyes;
 
@@ -55,10 +60,19 @@ public final class LookupJob extends JobService {
         s.schedule(b.build());
     }
 
+    private static void startAfter(Context c, long time) {
+        c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB_AFTER_LIMIT, new ComponentName(c, LookupJob.class))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(Math.max(0, time - System.currentTimeMillis())).build());
+    }
+
     /** Called on the main thread each time a reel has been looked up; null to stop. */
     public static void onChange(Runnable r) { onChange = r; }
 
-    @Override public boolean onStartJob(JobParameters p) { work(p, new HashSet<Long>()); return true; }
+    @Override public boolean onStartJob(JobParameters p) {
+        if (p.getJobId() == JOB_AFTER_LIMIT) { SqliteReels.get(this).askAiNow(); start(this); return false; }
+        work(p, new HashSet<Long>());
+        return true;
+    }
 
     /** The system needs the job to stop, e.g. the connection dropped. True asks it to run again later. */
     @Override public boolean onStopJob(JobParameters p) { worker = null; return true; }
@@ -66,9 +80,10 @@ public final class LookupJob extends JobService {
     private void work(final JobParameters p, final Set<Long> tried) {
         final SqliteReels store = SqliteReels.get(this);
         final ReelFiler filer = new ReelFiler(store);
+        settings = new AiSettings(this);
         worker = new Thread("captions") {
             @Override public void run() {
-                ai = new AiSettings(LookupJob.this).analyst();
+                ai = settings.analyst();
                 try {
                     for (Reel r : store.waiting()) {
                         if (worker != this) return;
@@ -110,31 +125,62 @@ public final class LookupJob extends JobService {
             picture = UUID.randomUUID() + ".jpg";
             Pictures.saveSmall(cover, store.pictureFile(picture));
         }
-        Analysis answer = askAi ? ask(clues.caption, cover, store) : null;
+        Analysis answer = askAi ? ask(r, clues.caption, cover, store) : null;
         boolean used;
         if (answer != null) used = filer.analysed(r.id, answer, picture);
         else {
             CoverClues seen = cover == null ? CoverClues.NONE : readOnPhone(cover);
-            used = filer.coverRead(r.id, seen.text, seen.things, picture);
+            used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.limitEndsAt() != 0);
         }
-        if (!used) store.deleteFiles(null, picture);
+        store.deleteFiles(null, used ? r.picture : picture); // the one that is not in use
     }
 
-    /** @return null when the AI gave no answer, and the phone has to sort this reel itself */
-    private Analysis ask(String caption, Bitmap cover, SqliteReels store) {
-        long start = System.currentTimeMillis();
-        AiSettings settings = new AiSettings(this);
+    /**
+     * @return null when the AI gave no answer, and the phone has to sort this reel itself
+     * @throws IOException when the AI is only busy and there is another try left
+     */
+    private Analysis ask(Reel r, String caption, Bitmap cover, SqliteReels store) throws IOException {
+        Evidence evidence = new Evidence(caption, cover == null ? null : Pictures.jpegToSend(cover), null, store.allGroups(), store.corrections(MAX_CORRECTIONS));
         try {
-            Analysis a = ai.analyse(new Evidence(caption, cover == null ? null : Pictures.jpegToSend(cover), store.allGroups(), store.corrections(MAX_CORRECTIONS)));
-            Log.i(TAG, "AI answered in " + (System.currentTimeMillis() - start) + " ms");
-            settings.setProblem(null);
-            return a;
+            Analysis a = timed(evidence);
+            return a.unsure ? lookDeeper(r, evidence, a) : a;
         } catch (AnalystException e) {
-            Log.w(TAG, "AI gave no answer, " + e.getMessage());
-            settings.setProblem(e.reason);
-            if (e.reason != AnalystException.Reason.UNAVAILABLE) ai = null; // no point in asking again in this run
+            aiFailed(e);
+            if (e.reason == AnalystException.Reason.BUSY && !r.lastTry()) throw new IOException("AI busy");
             return null;
         }
+    }
+
+    /** Shows the AI the video as well. Whatever goes wrong here, the first answer still stands. */
+    private Analysis lookDeeper(Reel r, Evidence evidence, Analysis first) {
+        try {
+            byte[] mp4 = video.of(r.url);
+            return mp4 == null ? first : timed(evidence.with(mp4));
+        } catch (AnalystException e) {
+            aiFailed(e);
+        } catch (IOException e) {
+            Log.w(TAG, "Video not read: " + e.getClass().getSimpleName());
+        }
+        return first;
+    }
+
+    private Analysis timed(Evidence e) throws AnalystException {
+        long start = System.currentTimeMillis();
+        Analysis a = ai.analyse(e);
+        Log.i(TAG, "AI answered in " + (System.currentTimeMillis() - start) + " ms");
+        settings.answered();
+        return a;
+    }
+
+    private void aiFailed(AnalystException e) {
+        Log.w(TAG, "AI gave no answer, " + e.getMessage());
+        settings.failed(e.reason);
+        if (e.reason == AnalystException.Reason.KEY_REFUSED) ai = null; // no point in asking again in this run
+        if (e.reason != AnalystException.Reason.LIMIT_REACHED) return;
+        ai = null; // so this happens once per day, not once per reel
+        startAfter(this, settings.limitEndsAt());
+        // On screen, the open list shows the warning itself.
+        if (!ConspectusApp.onScreen()) LimitNotice.post(this, settings.limitEndsAt(), getPackageManager().getLaunchIntentForPackage(getPackageName()));
     }
 
     /** The models take a while to load, so only when they are needed. */

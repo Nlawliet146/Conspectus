@@ -21,7 +21,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** The user's AI key, encrypted with a key that never leaves the phone. Not part of any backup (see res/xml). */
 public final class AiSettings {
-    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem";
+    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed";
     private static final String STORE = "AndroidKeyStore", ALIAS = "conspectus-ai", CIPHER = "AES/GCM/NoPadding";
     private static final int IV_BYTES = 12, TAG_BITS = 128;
     private final SharedPreferences prefs;
@@ -30,21 +30,40 @@ public final class AiSettings {
 
     public boolean connected() { return prefs.contains(SAVED_KEY); }
 
-    /** The AI to ask, or null when none is connected or its key was refused. */
+    /** The AI to ask, or null when none is connected, its key was refused or its limit is used up. */
     public Analyst analyst() {
-        if (problem() == AnalystException.Reason.KEY_REFUSED) return null;
+        if (problem() == AnalystException.Reason.KEY_REFUSED || limitEndsAt() != 0) return null;
         String key = read();
         return key == null ? null : analystFor(key);
     }
+
+    /** When the free requests start again, in milliseconds, or 0 when the limit is not reached. */
+    public long limitEndsAt() {
+        long ends = prefs.getLong(LIMIT_ENDS, 0);
+        return connected() && ends > System.currentTimeMillis() ? ends : 0;
+    }
+
     static Analyst analystFor(String key) { return new GeminiAnalyst(GeminiAnalyst.GOOGLE, key, Groups.UNSORTED); }
+
+    /** Like limitEndsAt, but 0 once the user has dismissed the warning. */
+    public long limitNotice() { return prefs.getLong(DISMISSED, 0) == prefs.getLong(LIMIT_ENDS, 0) ? 0 : limitEndsAt(); }
+
+    /** Keeps the warning away until the limit is next reached. */
+    public void dismissLimitNotice() { prefs.edit().putLong(DISMISSED, prefs.getLong(LIMIT_ENDS, 0)).apply(); }
 
     /** What went wrong last, or null when the AI last answered. */
     public AnalystException.Reason problem() {
         String p = prefs.getString(PROBLEM, null);
-        return p == null ? null : AnalystException.Reason.valueOf(p);
+        AnalystException.Reason r = p == null ? null : AnalystException.Reason.valueOf(p);
+        return r == AnalystException.Reason.LIMIT_REACHED && limitEndsAt() == 0 ? null : r;
     }
-    public void setProblem(AnalystException.Reason r) {
-        if (r != problem()) prefs.edit().putString(PROBLEM, r == null ? null : r.name()).apply();
+
+    public void answered() { prefs.edit().remove(PROBLEM).remove(LIMIT_ENDS).apply(); }
+
+    public void failed(AnalystException.Reason r) {
+        SharedPreferences.Editor e = prefs.edit().putString(PROBLEM, r.name());
+        if (r == AnalystException.Reason.LIMIT_REACHED) e.putLong(LIMIT_ENDS, FreeLimit.resetAfter(System.currentTimeMillis()));
+        e.apply();
     }
 
     void save(String key) throws GeneralSecurityException, IOException {
@@ -53,7 +72,7 @@ public final class AiSettings {
         byte[] iv = c.getIV(), hidden = c.doFinal(key.getBytes(StandardCharsets.UTF_8)), both = new byte[IV_BYTES + hidden.length];
         System.arraycopy(iv, 0, both, 0, IV_BYTES);
         System.arraycopy(hidden, 0, both, IV_BYTES, hidden.length);
-        prefs.edit().putString(SAVED_KEY, Base64.encodeToString(both, Base64.NO_WRAP)).remove(PROBLEM).apply();
+        prefs.edit().putString(SAVED_KEY, Base64.encodeToString(both, Base64.NO_WRAP)).remove(PROBLEM).remove(LIMIT_ENDS).apply();
     }
 
     void remove() { prefs.edit().clear().apply(); }

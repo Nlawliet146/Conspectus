@@ -1,9 +1,11 @@
 package app.conspectus.settings;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -67,11 +69,14 @@ public final class AiSettingsActivity extends Activity {
     }
 
     private void checked(String typed, AnalystException.Reason wrong) {
-        // Over the limit still means that the key is real.
-        if (wrong != null && wrong != AnalystException.Reason.LIMIT_REACHED) { state.setText(message(wrong)); return; }
+        // Being over a limit still means that the key is real.
+        if (wrong != null && wrong != AnalystException.Reason.LIMIT_REACHED && wrong != AnalystException.Reason.BUSY) { state.setText(message(wrong)); return; }
         try { settings.save(typed); } catch (GeneralSecurityException | IOException e) { state.setText(R.string.ai_not_saved); return; }
         key.setText("");
         show();
+        LimitNotice.clear(this);
+        // Asked here, where the reason is clear, and never in the middle of a share.
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
 
     private void openKeyPage() {

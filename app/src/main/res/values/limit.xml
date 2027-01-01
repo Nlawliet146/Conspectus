@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_channel">Gemini limit reached</string>
+    <string name="limit_title">Gemini limit reached</string>
+    <string name="limit_text">New reels are still saved. Your phone sorts them until about %1$s.</string>
+</resources>

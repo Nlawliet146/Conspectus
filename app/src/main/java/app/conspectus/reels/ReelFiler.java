@@ -54,15 +54,17 @@ public final class ReelFiler {
 
     /**
      * Corrects the reel once its cover has been read too.
-     * @param picture file name of the small cover, or null
+     * @param picture        file name of the small cover, or null
+     * @param aiLimitReached the user's AI would have decided, but its limit was used up; doubtful reels go to it later
      * @return false when the user edited or deleted the reel meanwhile, so the picture is not in use
      */
-    public boolean coverRead(long id, String coverText, List<String> things, String picture) {
+    public boolean coverRead(long id, String coverText, List<String> things, String picture, boolean aiLimitReached) {
         Reel r = waiting(id);
         if (r == null) return false;
         r.coverText = shorten(coverText);
         r.picture = picture;
         judge(r, things);
+        r.askAiLater = aiLimitReached && (r.check || r.group.equals(Groups.UNSORTED));
         r.noCaptionNeeded();
         return reels.saveIfWaiting(r);
     }
@@ -113,6 +115,7 @@ public final class ReelFiler {
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
         r.check = false; // the user has had a look
+        r.askAiLater = false;
         if (bare && r.url != null) r.wantCaption(); else r.noCaptionNeeded();
         if (groupChosen && !r.group.equals(Groups.UNSORTED))
             reels.saveAndLearn(r, Sorter.learnable(r.tags.isEmpty() ? r.name : r.tags + " " + r.name));
