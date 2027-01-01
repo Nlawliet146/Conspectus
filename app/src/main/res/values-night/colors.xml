@@ -31,5 +31,7 @@
     <color name="funny_fill">#4F3A33</color><color name="funny_tint">#E3B9A6</color>
     <color name="motivation_fill">#4A3B3F</color><color name="motivation_tint">#DDB8C0</color>
     <color name="to_sort_fill">#27272C</color><color name="to_sort_tint">#C6C3CD</color>
+    <color name="tutorial_dim">#BD000000</color>
+    <color name="tutorial_ring">#DBA9A6</color>
     <bool name="light_bars">false</bool>
 </resources>

@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
         shownGroups = groups;
         int shown = Math.min(groups.size(), MosaicLayout.MAX_TILES - 1), hidden = groups.size() - shown;
         if (mosaic.getChildCount() > shown + 1) mosaic.removeViews(shown + 1, mosaic.getChildCount() - shown - 1);
-        while (mosaic.getChildCount() <= shown) mosaic.addView(GroupTiles.inflate(this, mosaic));
+        while (mosaic.getChildCount() <= shown) mosaic.addView(Ui.tile(this, mosaic));
         for (int i = 0; i < shown; i++) GroupTiles.show(this, mosaic.getChildAt(i), groups.get(i), i == 0);
         View more = mosaic.getChildAt(shown);
         GroupTiles.showPlain(more, R.drawable.more_tile, getText(R.string.more),

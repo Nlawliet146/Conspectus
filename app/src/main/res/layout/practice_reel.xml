@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/reel" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" android:src="@drawable/practice_snow"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="16dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:background="@drawable/practice_label"
+        android:fontFamily="sans-serif-medium" android:text="@string/practice_reel" android:textSize="13sp" android:textColor="@android:color/white"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:gravity="bottom" android:orientation="horizontal" android:background="@drawable/practice_shade" android:paddingStart="18dp" android:paddingEnd="12dp" android:paddingTop="56dp" android:paddingBottom="28dp">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="@string/practice_author" android:textSize="15sp" android:textColor="@android:color/white"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/practice_caption" android:textSize="14sp" android:textColor="@android:color/white"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="48dp" android:orientation="vertical">
+            <ImageView android:layout_width="56dp" android:layout_height="52dp" android:importantForAccessibility="no" android:scaleType="center" android:src="@drawable/ic_reel_like"/>
+            <ImageView android:layout_width="56dp" android:layout_height="52dp" android:importantForAccessibility="no" android:scaleType="center" android:src="@drawable/ic_reel_comment"/>
+            <ImageView android:id="@+id/shareArrow" android:layout_width="56dp" android:layout_height="52dp" android:importantForAccessibility="no" android:scaleType="center" android:src="@drawable/ic_reel_share"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

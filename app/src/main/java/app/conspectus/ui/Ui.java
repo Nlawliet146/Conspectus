@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class Ui {
@@ -52,6 +53,17 @@ public final class Ui {
             v.setPadding(i.left, i.top, i.right, i.bottom);
             return WindowInsets.CONSUMED;
         });
+    }
+
+    /** An empty tile of the kind that stands for a group. */
+    public static View tile(Activity a, ViewGroup parent) {
+        View tile = a.getLayoutInflater().inflate(R.layout.tile, parent, false);
+        if (!largeText(a)) return tile;
+        // The number goes under the name, which would have no room beside it.
+        ((LinearLayout) tile.findViewById(R.id.tileHeading)).setOrientation(LinearLayout.VERTICAL);
+        tile.findViewById(R.id.name).getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+        ((LinearLayout.LayoutParams) tile.findViewById(R.id.count).getLayoutParams()).setMarginStart(0);
+        return tile;
     }
 
     /** A chip that is filled with the accent colour when it is the chosen one. */

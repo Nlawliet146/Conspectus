@@ -10,6 +10,7 @@ import android.view.View;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.backup.Backup;
+import app.conspectus.tutorial.TutorialActivity;
 import app.conspectus.ui.FlowLayout;
 import app.conspectus.ui.Look;
 import app.conspectus.ui.Ui;
@@ -24,6 +25,7 @@ public final class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.title)).setText(R.string.settings);
         showLooks();
         findViewById(R.id.ai).setOnClickListener(v -> startActivity(new Intent(this, AiSettingsActivity.class)));
+        findViewById(R.id.tutorial).setOnClickListener(v -> startActivity(new Intent(this, TutorialActivity.class)));
         findViewById(R.id.backUp).setOnClickListener(v -> backup.save());
         findViewById(R.id.deleteBackup).setOnClickListener(v -> backup.askDelete());
         findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
