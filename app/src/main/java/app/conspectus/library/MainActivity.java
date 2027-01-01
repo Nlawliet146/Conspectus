@@ -1,4 +1,4 @@
-package app.conspectus;
+package app.conspectus.library;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -19,12 +19,20 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import app.conspectus.R;
+import app.conspectus.capture.SaveActivity;
+import app.conspectus.lookup.LookupJob;
+import app.conspectus.reels.Reel;
+import app.conspectus.reels.SqliteReels;
+import app.conspectus.sorting.Groups;
+import app.conspectus.ui.Ui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public final class MainActivity extends Activity {
-    private Store store;
+    private static final String INSTAGRAM = "com.instagram.android";
+    private SqliteReels store;
     private EditText search;
     private String group; // null shows all
     private List<Reel> reels = new ArrayList<Reel>();
@@ -34,7 +42,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.main);
         Ui.fitSystemBars(this);
-        store = Store.get(this);
+        store = SqliteReels.get(this);
         if (state != null) group = state.getString("group");
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextWatcher() {
@@ -52,7 +60,13 @@ public final class MainActivity extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onResume() {
+        super.onResume();
+        LookupJob.onChange(new Runnable() { @Override public void run() { refresh(); } });
+        refresh();
+        if (!store.waiting().isEmpty()) LookupJob.start(this);
+    }
+    @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putString("group", group); }
 
     private void refresh() {
@@ -64,7 +78,7 @@ public final class MainActivity extends Activity {
         for (int n : counts.values()) total += n;
         addChip(chips, getString(R.string.all) + "  " + total, null);
         for (Map.Entry<String, Integer> g : counts.entrySet())
-            addChip(chips, Sorter.emoji(g.getKey()) + " " + g.getKey() + "  " + g.getValue(), g.getKey());
+            addChip(chips, Groups.emoji(g.getKey()) + " " + g.getKey() + "  " + g.getValue(), g.getKey());
         findViewById(R.id.chipScroll).setVisibility(total == 0 ? View.GONE : View.VISIBLE);
 
         reels = store.find(group, search.getText().toString());
@@ -86,12 +100,12 @@ public final class MainActivity extends Activity {
 
     private void open(Reel r) {
         if (r.url == null) {
-            startActivity(new Intent(this, PlayerActivity.class).putExtra("video", r.video));
+            startActivity(new Intent(this, PlayerActivity.class).putExtra(PlayerActivity.VIDEO, r.video));
             return;
         }
         Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(r.url));
         try {
-            startActivity(new Intent(view).setPackage("com.instagram.android"));
+            startActivity(new Intent(view).setPackage(INSTAGRAM));
         } catch (ActivityNotFoundException noInstagram) {
             try { startActivity(view); }
             catch (ActivityNotFoundException none) { Toast.makeText(this, R.string.no_open, Toast.LENGTH_LONG).show(); }
@@ -106,8 +120,11 @@ public final class MainActivity extends Activity {
             if (v == null) v = getLayoutInflater().inflate(R.layout.row, parent, false);
             final Reel r = reels.get(i);
             ((TextView) v.findViewById(R.id.name)).setText(r.name);
-            ((TextView) v.findViewById(R.id.meta)).setText(r.group + " · " + DateUtils.formatDateTime(MainActivity.this, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
-            ((TextView) v.findViewById(R.id.tile)).setText(Sorter.emoji(r.group));
+            ((TextView) v.findViewById(R.id.meta)).setText(r.waiting() ? getString(R.string.looking) : r.group + " · " + DateUtils.formatDateTime(MainActivity.this, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
+            TextView tags = v.findViewById(R.id.tags);
+            tags.setText(r.tags.isEmpty() ? "" : "#" + r.tags.replace(" ", " #"));
+            tags.setVisibility(r.tags.isEmpty() ? View.GONE : View.VISIBLE);
+            ((TextView) v.findViewById(R.id.tile)).setText(Groups.emoji(r.group));
             ImageView thumb = v.findViewById(R.id.thumb);
             boolean has = r.video != null && store.thumbFile(r.video).exists();
             thumb.setVisibility(has ? View.VISIBLE : View.GONE);
@@ -115,7 +132,7 @@ public final class MainActivity extends Activity {
             View edit = v.findViewById(R.id.edit);
             edit.setContentDescription(getString(R.string.edit) + " " + r.name);
             edit.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View b) { startActivity(new Intent(MainActivity.this, SaveActivity.class).putExtra("id", r.id)); }
+                @Override public void onClick(View b) { startActivity(new Intent(MainActivity.this, SaveActivity.class).putExtra(SaveActivity.REEL_ID, r.id)); }
             });
             return v;
         }

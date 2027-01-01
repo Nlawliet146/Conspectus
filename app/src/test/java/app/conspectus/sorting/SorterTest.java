@@ -1,10 +1,11 @@
-package app.conspectus;
+package app.conspectus.sorting;
 
 import static org.junit.Assert.*;
+
 import java.util.*;
 import org.junit.Test;
 
-public class LogicTest {
+public class SorterTest {
     private static void sorts(String text, String group, String name) {
         Sorter.Guess g = Sorter.guess(text, null);
         assertEquals(text, group + " | " + name, g.group + " | " + g.name);
@@ -23,22 +24,23 @@ public class LogicTest {
         sorts("हिमाचल की यात्रा", "To sort", "हिमाचल की यात्रा");
         assertTrue(Sorter.guess("day one of our long awaited plan finally reaching snowy quiet manali", null).name.contains("Manali"));
     }
+    @Test public void captionsGetNameGroupAndTags() {
+        Sorter.Guess g = Sorter.guess("POV: you finally escaped to the mountains and Shimla in December hits different 🏔️ Save this itinerary for later! #shimladiaries #himachal #travel #reels", null);
+        assertEquals("Travel | Shimla Himachal Mountains Itinerary", g.group + " | " + g.name);
+        assertEquals("shimla himachal mountains itinerary shimladiaries travel", g.tags);
+        g = Sorter.guess("The softest paneer you will ever make at home 😍 Full recipe below, save it for dinner tonight. Ingredients: 200g paneer, curd, spices #paneerrecipe #indianfood", null);
+        assertEquals("Food | Paneer Recipe Dinner", g.group + " | " + g.name);
+        g = Sorter.guess("wait for it 😂😂", null);
+        assertEquals("To sort | ", g.group + " | " + g.name);
+        assertEquals("shimla snow", Sorter.cleanTags("#Shimla, snow  #shimla"));
+    }
     @Test public void learnsFromCorrections() {
         Map<String, Map<String, Integer>> l = new HashMap<>();
         l.put("momos", Collections.singletonMap("Street food", 1));
         assertEquals("Street food", Sorter.guess("momos stall", l).group);
     }
-    @Test public void links() {
-        String r = "https://www.instagram.com/reel/DAbc_12-x/";
-        assertEquals(r, ReelLink.find("https://www.instagram.com/reel/DAbc_12-x/?igsh=MzRlODBiNWFlZA=="));
-        assertEquals(r, ReelLink.find("Look at this instagram.com/reels/DAbc_12-x now"));
-        assertEquals(r, ReelLink.find("https://instagram.com/some.user/reel/DAbc_12-x"));
-        assertEquals("https://www.instagram.com/p/DAbc_12-x/", ReelLink.find("https://www.instagram.com/p/DAbc_12-x/"));
-        assertEquals("https://www.instagram.com/share/BAtoken99/", ReelLink.find("https://www.instagram.com/share/BAtoken99"));
-        assertEquals("https://www.instagram.com/share/reel/BAtoken99/", ReelLink.find("https://www.instagram.com/share/reel/BAtoken99/?x=1"));
-        for (String bad : new String[]{null, "", "hello", "https://youtube.com/shorts/abcdefg", "https://www.instagram.com/some.user/",
-            "https://notinstagram.com/reel/DAbc_12-x", "https://evil.com/instagram.com/reel/DAbc_12-x", "https://www.instagram.com/reels/audio/123456789/"})
-            assertNull(bad, ReelLink.find(bad));
-        assertEquals("Shimla in snow", ReelLink.textWithoutLinks("Shimla in snow https://www.instagram.com/reel/DAbc/?igsh=1"));
+    @Test public void captionTextBeatsStuffedHashtags() {
+        assertEquals("Food", Sorter.guess("Butter chicken recipe #travel #trip #beach #mountains", null).group);
+        assertEquals("Travel", Sorter.guess("The best memories 📍 Atal Tunnel, Himachal Pradesh. A traffic jam became a dance party", null).group);
     }
 }

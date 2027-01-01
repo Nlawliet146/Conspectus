@@ -12,7 +12,9 @@
             <TextView style="@style/Label" android:text="@string/name_label" android:labelFor="@+id/name"/>
             <EditText android:id="@+id/name" style="@style/Field" android:hint="@string/name_hint" android:inputType="textCapWords" android:singleLine="true"/>
             <TextView style="@style/Label" android:text="@string/group_label"/>
-            <app.conspectus.FlowLayout android:id="@+id/groups" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <app.conspectus.ui.FlowLayout android:id="@+id/groups" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView style="@style/Label" android:text="@string/tags_label" android:labelFor="@+id/tags"/>
+            <EditText android:id="@+id/tags" style="@style/Field" android:hint="@string/tags_hint" android:inputType="text" android:singleLine="true"/>
             <TextView style="@style/Label" android:text="@string/link_label" android:labelFor="@+id/link"/>
             <EditText android:id="@+id/link" style="@style/Field" android:hint="@string/link_hint" android:inputType="textUri" android:singleLine="true"/>
             <TextView android:id="@+id/delete" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center_vertical" android:layout_marginTop="16dp"

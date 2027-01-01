@@ -1,0 +1,151 @@
+package app.conspectus.sorting;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Picks a group and a short name from a few words, on the phone, with word lists. */
+public final class Sorter {
+    private static final int MAX_NAME_WORDS = 5, MAX_TAGS = 6, CAPTION_WORDS = 12, CAPTION_NAME_WORDS = 4;
+    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, LEARNED_SCORE = 4, MAX_LEARNED_VOTES = 3;
+    /** People mark where a reel was filmed with this emoji. */
+    private static final String PIN = "\uD83D\uDCCD";
+    private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
+    private Sorter() {}
+
+    public static final class Guess {
+        public final String group, name, tags;
+        Guess(String group, String name, String tags) { this.group = group; this.name = name; this.tags = tags; }
+    }
+
+    /** @param learned word -> (group -> times the user filed that word there) */
+    public static Guess guess(String text, Map<String, Map<String, Integer>> learned) {
+        List<String> words = words(text);
+        Map<String, Integer> score = new HashMap<String, Integer>();
+        boolean place = false;
+        // Hashtags are often stuffed with popular words, so what the caption says counts for more.
+        Set<String> spoken = new HashSet<String>(words(text == null ? "" : HASHTAG.matcher(text).replaceAll(" ")));
+        for (String w : new HashSet<String>(words)) {
+            boolean said = spoken.contains(w);
+            if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", said ? PLACE_SCORE : HASHTAG_SCORE); }
+            String g = Groups.WORD_GROUP.get(w);
+            if (g != null) add(score, g, said ? GROUP_WORD_SCORE : HASHTAG_SCORE);
+            Map<String, Integer> votes = learned == null ? null : learned.get(w);
+            if (votes != null) for (Map.Entry<String, Integer> v : votes.entrySet())
+                add(score, v.getKey(), LEARNED_SCORE * Math.min(MAX_LEARNED_VOTES, v.getValue()));
+        }
+        if (place && text.contains(PIN)) add(score, "Travel", PLACE_SCORE);
+        String best = Groups.UNSORTED;
+        int top = 0;
+        // Sorted so that a tie always gives the same answer.
+        List<String> names = new ArrayList<String>(score.keySet());
+        Collections.sort(names);
+        for (String g : names) if (score.get(g) > top) { top = score.get(g); best = g; }
+        List<String> signals = signals(words, best);
+        // A caption is long and chatty, so name it by its key words, not by how it starts.
+        boolean caption = words.size() > CAPTION_WORDS && signals.size() >= 2;
+        String name = caption ? title(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size()))) : name(words, best, place);
+        return new Guess(best, name, tags(text, signals));
+    }
+
+    /** Places first, then words that belong to the group, in the order they appear. */
+    private static List<String> signals(List<String> words, String group) {
+        Set<String> places = new LinkedHashSet<String>(), others = new LinkedHashSet<String>();
+        for (String w : words) {
+            if (Groups.PLACES.contains(w)) places.add(w);
+            else if (group.equals(Groups.WORD_GROUP.get(w)) && !Groups.GENERIC.contains(w)) others.add(w);
+        }
+        List<String> out = new ArrayList<String>(places);
+        if (out.size() > 2) out = new ArrayList<String>(out.subList(0, 2));
+        for (String w : others) {
+            // "recipe" and "recipes" say the same thing.
+            boolean same = false;
+            for (String o : out) if (w.equals(o + "s") || o.equals(w + "s")) same = true;
+            if (!same) out.add(w);
+        }
+        return out;
+    }
+
+    private static String tags(String text, List<String> signals) {
+        Set<String> out = new LinkedHashSet<String>(signals);
+        if (text != null) {
+            Matcher m = HASHTAG.matcher(text.toLowerCase(Locale.ROOT));
+            while (m.find()) if (!Groups.FILLER.contains(m.group(1)) && m.group(1).length() > 1) out.add(m.group(1));
+        }
+        List<String> l = new ArrayList<String>(out);
+        return String.join(" ", l.subList(0, Math.min(MAX_TAGS, l.size())));
+    }
+
+    /** What the user typed in the tags box, as plain words: "#Shimla, snow" gives "shimla snow". */
+    public static String cleanTags(String typed) {
+        Set<String> out = new LinkedHashSet<String>();
+        for (String t : typed.toLowerCase(Locale.ROOT).split("[\\s,#]+")) if (!t.isEmpty()) out.add(t);
+        return String.join(" ", out);
+    }
+
+    private static String name(List<String> words, String group, boolean place) {
+        List<String> kept = new ArrayList<String>();
+        boolean tripWord = false;
+        int limit = MAX_NAME_WORDS;
+        for (String w : words) {
+            if (Groups.FILLER.contains(w) || kept.contains(w)) continue;
+            if (kept.size() < limit) {
+                kept.add(w);
+                if (Groups.TRIP_WORDS.contains(w)) tripWord = true;
+            } else if (Groups.PLACES.contains(w)) {
+                // A place is what people search for, so never cut it off a long caption.
+                boolean has = false;
+                for (String k : kept) if (Groups.PLACES.contains(k)) has = true;
+                if (!has) { kept.add(0, w); kept.remove(kept.size() - 1); }
+            }
+        }
+        if (kept.isEmpty()) return "";
+        if (place && group.equals("Travel") && !tripWord && kept.size() < limit) kept.add("trip");
+        return title(kept);
+    }
+
+    private static String title(List<String> kept) {
+        StringBuilder out = new StringBuilder();
+        for (String w : kept) {
+            if (out.length() > 0) out.append(' ');
+            int first = w.codePointAt(0), n = Character.charCount(first);
+            if (w.equals("ai") || w.equals("diy") || w.equals("sip") || w.equals("upsc") || w.equals("jee") || w.equals("neet") || w.equals("dj") || w.equals("pc"))
+                out.append(w.toUpperCase(Locale.ROOT));
+            else out.appendCodePoint(Character.toTitleCase(first)).append(w.substring(n));
+        }
+        return out.toString();
+    }
+
+    /** Lower-case words; hashtags keep their text, links and emoji go. */
+    static List<String> words(String text) {
+        List<String> out = new ArrayList<String>();
+        if (text == null) return out;
+        String clean = text.replaceAll("https?://\\S+", " ").replaceAll("@[\\w.]+", " ").toLowerCase(Locale.ROOT)
+            .replaceAll("(?<=\\p{L})['\u2019](?=\\p{L})", "")
+            .replaceAll("\\bsri lanka\\b", "srilanka").replaceAll("\\broad trip\\b", "roadtrip");
+        for (String w : clean.split("[^\\p{L}\\p{M}\\p{N}]+")) {
+            if (w.isEmpty()) continue;
+            // Hashtags run words together: "shimladiaries" is still about Shimla.
+            for (String p : Groups.PLACES) if (p.length() > 4 && !p.equals("india") && w.length() > p.length() && w.startsWith(p)) { w = p; break; }
+            out.add(w);
+        }
+        return out;
+    }
+
+    /** Words worth remembering when the user corrects the group. */
+    public static Set<String> learnable(String text) {
+        Set<String> s = new HashSet<String>();
+        for (String w : words(text)) if (w.length() > 2 && !Groups.FILLER.contains(w)) s.add(w);
+        return s;
+    }
+
+    private static void add(Map<String, Integer> m, String k, int v) { Integer o = m.get(k); m.put(k, (o == null ? 0 : o) + v); }
+}

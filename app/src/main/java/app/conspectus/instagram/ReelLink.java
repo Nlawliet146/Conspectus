@@ -1,10 +1,10 @@
-package app.conspectus;
+package app.conspectus.instagram;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Finds an Instagram reel or post link in shared text and strips tracking parts. */
-final class ReelLink {
+public final class ReelLink {
     private static final Pattern LINK = Pattern.compile(
         "(?<![\\w.@/-])(?:https?://)?(?:www\\.|m\\.)?instagram\\.com/((?:[A-Za-z0-9_.]+/)?(?:share/)?(?:reel|reels|p|tv)|share)/(?!audio/|reel/|p/)([A-Za-z0-9_-]{5,})",
         Pattern.CASE_INSENSITIVE);
@@ -12,7 +12,7 @@ final class ReelLink {
     private ReelLink() {}
 
     /** A clean https link, or null if the text has no reel link. */
-    static String find(String text) {
+    public static String find(String text) {
         if (text == null) return null;
         Matcher m = LINK.matcher(text);
         if (!m.find()) return null;
@@ -26,8 +26,10 @@ final class ReelLink {
         return "https://www.instagram.com/" + prefix + kind + "/" + code + "/";
     }
 
+    static boolean isShareToken(String cleanUrl) { return cleanUrl.contains("instagram.com/share/"); }
+
     /** What is left of the shared text once every link is removed, e.g. a caption. */
-    static String textWithoutLinks(String text) {
+    public static String textWithoutLinks(String text) {
         if (text == null) return "";
         return text.replaceAll("(?i)(?:https?://|www\\.)\\S+", " ")
                    .replaceAll("(?i)\\binstagram\\.com/\\S+", " ")

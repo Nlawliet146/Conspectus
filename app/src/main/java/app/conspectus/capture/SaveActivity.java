@@ -1,4 +1,4 @@
-package app.conspectus;
+package app.conspectus.capture;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -16,6 +16,16 @@ import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import app.conspectus.R;
+import app.conspectus.instagram.ReelLink;
+import app.conspectus.lookup.LookupJob;
+import app.conspectus.reels.Reel;
+import app.conspectus.reels.ReelFiler;
+import app.conspectus.reels.SqliteReels;
+import app.conspectus.sorting.Groups;
+import app.conspectus.sorting.Sorter;
+import app.conspectus.ui.FlowLayout;
+import app.conspectus.ui.Ui;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -28,27 +38,28 @@ import java.util.UUID;
 
 /** Opens from the share menu, from Add reel, and for editing. */
 public final class SaveActivity extends Activity {
-    private Store store;
+    public static final String REEL_ID = "id";
+    private SqliteReels store;
     private Map<String, Map<String, Integer>> learned;
     private Reel reel;                 // the row being edited, or a new one
-    private EditText note, name, link;
+    private EditText note, name, tags, link;
     private TextView status, save;
-    private String group = Sorter.UNSORTED;
-    private boolean groupPicked, nameTyped, filling, copying, saved;
+    private String group = Groups.UNSORTED;
+    private boolean groupPicked, nameTyped, tagsTyped, filling, copying, saved;
     private String newVideo;           // copied for this screen, not yet in the database
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.save);
         Ui.fitSystemBars(this);
-        store = Store.get(this);
+        store = SqliteReels.get(this);
         learned = store.learned();
-        note = findViewById(R.id.note); name = findViewById(R.id.name); link = findViewById(R.id.link);
+        note = findViewById(R.id.note); name = findViewById(R.id.name); tags = findViewById(R.id.tags); link = findViewById(R.id.link);
         status = findViewById(R.id.status); save = findViewById(R.id.save);
 
         Intent in = getIntent();
         boolean fresh = state == null;
-        long id = fresh ? in.getLongExtra("id", 0) : state.getLong("id");
+        long id = fresh ? in.getLongExtra(REEL_ID, 0) : state.getLong("id");
         reel = id == 0 ? null : store.byId(id);
         if (reel == null) reel = new Reel();
 
@@ -57,6 +68,7 @@ public final class SaveActivity extends Activity {
             group = state.getString("group");
             groupPicked = state.getBoolean("groupPicked");
             nameTyped = state.getBoolean("nameTyped");
+            tagsTyped = state.getBoolean("tagsTyped");
             newVideo = state.getString("newVideo");
         } else if (reel.id != 0) {
             showExisting();
@@ -76,6 +88,7 @@ public final class SaveActivity extends Activity {
 
         note.addTextChangedListener(new After() { @Override void changed() { suggest(); } });
         name.addTextChangedListener(new After() { @Override void changed() { nameTyped = name.length() > 0; } });
+        tags.addTextChangedListener(new After() { @Override void changed() { tagsTyped = tags.length() > 0; } });
         link.addTextChangedListener(new After() { @Override void changed() { link.setError(null); } });
         save.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { save(); } });
         findViewById(R.id.cancel).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { finish(); } });
@@ -105,8 +118,10 @@ public final class SaveActivity extends Activity {
     }
 
     private void showExisting() {
-        note.setText(reel.note); name.setText(reel.name); link.setText(reel.url);
-        group = reel.group; groupPicked = true; nameTyped = true;
+        note.setText(reel.note); name.setText(reel.name); tags.setText(reel.tags); link.setText(reel.url);
+        // A reel still waiting to be sorted should pick up whatever the user types now.
+        boolean sorted = !reel.group.equals(Groups.UNSORTED);
+        group = reel.group; groupPicked = sorted; nameTyped = sorted; tagsTyped = !reel.tags.isEmpty();
     }
 
     private void showMode() {
@@ -119,24 +134,23 @@ public final class SaveActivity extends Activity {
     private void show(String s) { status.setText(s); status.setVisibility(View.VISIBLE); }
 
     private void suggest() {
-        if (filling || (groupPicked && nameTyped)) return;
+        if (filling) return;
         Sorter.Guess g = Sorter.guess(note.getText().toString(), learned);
-        if (!nameTyped) {
-            filling = true;
-            name.setText(g.name);
-            filling = false;
-        }
+        filling = true;
+        if (!nameTyped && (!g.name.isEmpty() || reel.id == 0)) name.setText(g.name);
+        if (!tagsTyped) tags.setText(g.tags);
+        filling = false;
         if (!groupPicked && !g.group.equals(group)) { group = g.group; showGroups(); }
     }
 
     private void showGroups() {
         FlowLayout box = findViewById(R.id.groups);
         box.removeAllViews();
-        Set<String> all = new LinkedHashSet<String>(Sorter.defaultGroups());
+        Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
         all.addAll(store.groupCounts().keySet());
         all.add(group);
         for (final String g : all) {
-            TextView t = Ui.chip(this, Sorter.emoji(g) + " " + g, g.equals(group));
+            TextView t = Ui.chip(this, Groups.emoji(g) + " " + g, g.equals(group));
             t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pick(g); } });
             box.addView(t);
         }
@@ -162,7 +176,7 @@ public final class SaveActivity extends Activity {
         String g = typed.trim().replaceAll("\\s+", " ");
         if (g.isEmpty()) return;
         // "travel" and "Travel" are the same group.
-        Set<String> all = new LinkedHashSet<String>(Sorter.defaultGroups());
+        Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
         all.addAll(store.groupCounts().keySet());
         for (String old : all) if (old.equalsIgnoreCase(g)) { pick(old); return; }
         pick(g.length() > 30 ? g.substring(0, 30) : g);
@@ -199,14 +213,16 @@ public final class SaveActivity extends Activity {
             }
         }
         String words = note.getText().toString().trim();
-        if (groupPicked && !group.equals(Sorter.UNSORTED) && !group.equals(reel.id == 0 ? null : reel.group))
-            store.learn(Sorter.learnable(words.isEmpty() ? name.getText().toString() : words), group);
+        String typedName = name.getText().toString().trim();
+        boolean groupChanged = groupPicked && !(reel.id != 0 && group.equals(reel.group));
+        boolean bare = words.isEmpty() && !nameTyped && !groupPicked && !tagsTyped;
         String oldVideo = reel.video;
         reel.url = url; reel.video = video; reel.note = words; reel.group = group;
-        reel.name = name.getText().toString().trim();
-        if (reel.name.isEmpty()) reel.name = Sorter.guess(words, learned).name;
-        if (reel.name.isEmpty()) reel.name = getString(R.string.untitled);
-        store.save(reel);
+        reel.tags = Sorter.cleanTags(tags.getText().toString());
+        if (!typedName.isEmpty()) reel.name = typedName;
+        else if (reel.name.isEmpty()) reel.name = Ui.defaultName(this);
+        new ReelFiler(store).saveEdited(reel, groupChanged, bare);
+        if (reel.waiting()) LookupJob.start(this);
         if (oldVideo != null && !oldVideo.equals(video)) store.deleteVideo(oldVideo);
         saved = true;
         Toast.makeText(this, getString(R.string.saved_to, reel.group, reel.name), Toast.LENGTH_SHORT).show();
@@ -264,7 +280,7 @@ public final class SaveActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putLong("id", reel.id); out.putString("group", group); out.putString("newVideo", newVideo);
-        out.putBoolean("groupPicked", groupPicked); out.putBoolean("nameTyped", nameTyped);
+        out.putBoolean("tagsTyped", tagsTyped); out.putBoolean("groupPicked", groupPicked); out.putBoolean("nameTyped", nameTyped);
     }
 
     @Override protected void onDestroy() {

@@ -2,28 +2,31 @@
 
 An Android app that files Instagram reels into groups and gives each one a short name you can search.
 
-Share a reel from Instagram, type a word or two such as "going to Shimla", and it is saved as
-**Shimla Trip** in **Travel**. You can change the name and group. Tap a reel in the list to open it again.
+Share a reel from Instagram and tap Conspectus. Nothing to type: the app saves it, reads the caption in the
+background, and fills in the name, group and tags. A reel about going to Shimla becomes **Shimla Trip** in **Travel**.
+You can change any of it later. Tap a reel in the list to open it again.
 
 ## How it works
 
-- Sorting uses word lists on the phone (`Sorter.java`). There is no AI service, account or key.
+- Captions are read signed out, once per reel. See [the decision](docs/decisions/0001-reading-captions.md) for its limits.
+- Sorting uses word lists on the phone (`sorting/Groups.java`). There is no AI service, account or key.
 - When you choose a group yourself, the app remembers those words for next time.
-- The app requests no Android permissions, so it cannot go online. Reels are kept in a database inside the app.
-- Instagram shares a link, not what the reel is about. Meta's rules don't allow apps to read reel pages
-  automatically, so the app asks for a word or two instead.
+- Reels with no caption, or one that says little, wait in **To sort**.
 - A reel you saved with Instagram's own Download button can be shared as a video. The app keeps a copy.
 
 ## Code
 
-| File | Job |
-| --- | --- |
-| `SaveActivity` | Share menu, Add reel, and editing |
-| `MainActivity` | List, groups, search, opening a reel |
-| `Sorter` | Picks the group and name |
-| `ReelLink` | Finds and cleans the Instagram link |
-| `Store` | Database and saved videos |
-| `PlayerActivity` | Plays saved videos |
+The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main/java/app/conspectus`:
+
+| Package | Job | Knows about |
+| --- | --- | --- |
+| `sorting` | Picks the group, name and tags | nothing else |
+| `instagram` | Links, and where captions come from | nothing else |
+| `reels` | What a saved reel is, the rules for filing it, and its database | `sorting`, `instagram` |
+| `lookup` | Background job that reads captions | `reels`, `instagram` |
+| `capture` | Share menu and edit screen | all above |
+| `library` | List, search, opening a reel | all above |
+| `ui` | Small shared screen helpers | nothing else |
 
 Needs Android 8 or newer.
 
@@ -32,4 +35,4 @@ Needs Android 8 or newer.
 `build.sh` builds without Android Studio; its first lines list what it needs. Android Studio project files are
 not included yet. Keep the signing key out of this repository: updates must be signed with the same key.
 
-Logic tests: `app/src/test/java/app/conspectus/LogicTest.java` (JUnit 4).
+`test.sh` runs the logic tests without a phone.

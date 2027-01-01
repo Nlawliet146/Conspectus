@@ -1,4 +1,4 @@
-package app.conspectus;
+package app.conspectus.ui;
 
 import android.content.Context;
 import android.util.AttributeSet;
