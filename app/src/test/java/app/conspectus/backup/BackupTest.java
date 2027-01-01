@@ -19,6 +19,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -94,6 +95,45 @@ public class BackupTest {
         assertFalse(Backup.update(app));
         assertTrue(Backup.failed(app));
         assertTrue("so it is tried again", Backup.due(app));
+    }
+
+    @Test public void backingUpAgainNeedsNoPicker() throws IOException {
+        assertTrue(Backup.canSaveAgain(app));
+        add("third1");
+        assertTrue(Backup.saveAgain(app));
+        assertEquals(3, reelsInFile());
+        for (Reel r : store.find(null, "")) store.delete(r);
+        assertFalse(Backup.saveAgain(app));
+        assertEquals("an empty library leaves the file alone", 3, reelsInFile());
+
+        add("fourth");
+        assertTrue(file.delete() && file.mkdir()); // a place that cannot be written
+        try { Backup.saveAgain(app); fail(); } catch (IOException expected) { }
+        assertFalse("so the next tap asks for a place", Backup.canSaveAgain(app));
+    }
+
+    @Test public void deletingStopsBackupsOnlyWhenTheFileIsGone() throws IOException {
+        try { Backup.delete(app); fail(); } catch (IOException expected) { } // no storage app answers for a plain file
+        assertTrue(Backup.on(app));
+        assertEquals(2, reelsInFile());
+
+        Uri doc = Uri.parse("content://docs/document/1");
+        Robolectric.setupContentProvider(Docs.class, "docs");
+        app.getSharedPreferences("backup", 0).edit().putString("file", doc.toString()).commit();
+        Backup.delete(app);
+        assertFalse(Backup.on(app));
+        assertEquals(0, Backup.lastSavedAt(app));
+        assertEquals("the reels stay", 2, store.find(null, "").size());
+    }
+    /** A storage app that deletes whatever it is asked to. */
+    public static class Docs extends android.content.ContentProvider {
+        @Override public boolean onCreate() { return true; }
+        @Override public android.os.Bundle call(String method, String arg, android.os.Bundle extras) { return new android.os.Bundle(); }
+        @Override public android.database.Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
+        @Override public String getType(Uri u) { return null; }
+        @Override public Uri insert(Uri u, android.content.ContentValues v) { return null; }
+        @Override public int delete(Uri u, String s, String[] a) { return 0; }
+        @Override public int update(Uri u, android.content.ContentValues v, String s, String[] a) { return 0; }
     }
 
     @Test public void anEmptyGroupIsAChangeToo() {

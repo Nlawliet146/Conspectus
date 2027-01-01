@@ -108,6 +108,13 @@
     <string name="backup_stopped">Last backup: %1$s. It can no longer be updated by itself, so please back up again.</string>
     <string name="back_up">Back up now</string>
     <string name="restore">Restore</string>
+    <string name="backup_nothing">There are no reels to back up. Your last backup was kept.</string>
+    <string name="backup_delete">Delete backup</string>
+    <string name="backup_delete_ask">Delete this backup?</string>
+    <string name="backup_delete_body">Your reels stay in the app, but you can no longer restore them from this file. Automatic backups stop until you back up again.</string>
+    <string name="backup_deleting">Deleting the backup…</string>
+    <string name="backup_deleted">Backup deleted</string>
+    <string name="backup_delete_failed">The backup could not be deleted here. You can delete the file where you saved it.</string>
     <string name="backup_saving">Backing up…</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The backup could not be saved. Try again, or choose another place.</string>
