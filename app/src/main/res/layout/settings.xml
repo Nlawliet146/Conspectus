@@ -12,6 +12,12 @@
                 <TextView android:id="@+id/aiState" style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"/>
             </LinearLayout>
             <View style="@style/Divider"/>
+            <LinearLayout android:id="@+id/tutorial" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp"
+                android:background="@drawable/field" android:foreground="?android:attr/selectableItemBackground">
+                <TextView style="@style/Tall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tutorial"/>
+                <TextView style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/tutorial_about"/>
+            </LinearLayout>
+            <View style="@style/Divider"/>
             <TextView style="@style/Tall.Label" android:layout_marginTop="0dp" android:text="@string/backup"/>
             <TextView android:id="@+id/backupState" style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:lineSpacingMultiplier="1.25" android:accessibilityLiveRegion="polite"/>
             <TextView style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:lineSpacingMultiplier="1.25" android:text="@string/backup_about"/>

@@ -44,6 +44,9 @@
         <activity android:name=".settings.SettingsActivity" android:exported="false" />
         <activity android:name=".settings.AiSettingsActivity" android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".tutorial.TutorialActivity" android:exported="false" />
+        <activity android:name=".tutorial.LessonActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".library.WelcomeActivity" android:exported="false" />
         <activity android:name=".library.GroupsActivity" android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />

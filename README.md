@@ -35,7 +35,8 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `reels` | What a saved reel is, the rules for filing it, and its database | `sorting`, `instagram` |
 | `cover` | Reads the cover picture on the phone | nothing else |
 | `ai` | Asks the AI that the user connected | nothing else |
-| `settings` | The settings screens: dark or light, and the AI key | `ai`, `ui` |
+| `tutorial` | Teaches the app on practice screens, without touching saved reels | `ui` |
+| `settings` | The settings screens: dark or light, the AI key, and the way to the tutorial | `ai`, `tutorial`, `ui` |
 | `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover`, `ai`, `settings` |
 | `backup` | Saves the library to a file the user chose, and restores it | `reels`, `lookup` |
 | `capture` | Share menu and edit screen | all above |
