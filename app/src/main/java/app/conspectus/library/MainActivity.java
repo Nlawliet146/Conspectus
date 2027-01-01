@@ -47,8 +47,8 @@ public final class MainActivity extends Activity {
         link.setOnEditorActionListener((v, action, key) -> { saveLink(); return true; });
         link.addTextChangedListener(new TextChange(() -> linkMessage.setVisibility(View.GONE)));
         search.addTextChangedListener(new TextChange(this::refresh));
-        findViewById(R.id.instagram).setOnClickListener(v -> Instagram.open(this, Instagram.HOME));
-        findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
+        top.findViewById(R.id.instagram).setOnClickListener(v -> Instagram.open(this, Instagram.HOME));
+        top.findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
         if (state == null && new AiSettings(this).introDue()) startActivity(new Intent(this, WelcomeActivity.class));
     }
 
@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        LookupJob.onChange(() -> { refresh(); limitBox.update(); });
+        LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); });
         refresh();
         limitBox.update();
         if (!store.waiting().isEmpty()) LookupJob.start(this);
