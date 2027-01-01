@@ -88,6 +88,88 @@ public class SqliteReelsTest {
         store.deleteGroup("Travel"); // forgets its words too
     }
 
+    private static final String REEL = "https://www.instagram.com/reel/DAbc12345/", POST = "https://www.instagram.com/p/DAbc12345/", SHARED = "https://www.instagram.com/share/reel/BAtoken99/";
+
+    private static Reel entry(String url, String group, String name, String tags, String note, long savedAt, long editedAt) {
+        Reel r = new Reel();
+        r.url = url; r.group = group; r.name = name; r.tags = tags; r.note = note; r.savedAt = savedAt; r.editedAt = editedAt;
+        return r;
+    }
+    private static String all(Reel r) { return String.join("|", r.url, r.group, r.name, r.tags, r.note, "" + r.savedAt, "" + r.editedAt, r.video, r.picture); }
+    private java.io.File touch(java.io.File f) { try { f.createNewFile(); } catch (java.io.IOException e) { throw new AssertionError(e); } return f; }
+
+    @Test public void joiningTwoEntriesLosesNothing() {
+        Reel old = entry(SHARED, "Hills", "My trip", "snow mine", "my own words", 5, 50);
+        old.video = "v.mp4"; old.picture = "old.jpg"; store.save(old);
+        Reel later = entry(REEL, "Travel", "Shimla Trip", "Snow shimla", "the caption", 9, 0);
+        later.picture = "later.jpg"; store.save(later);
+        java.io.File video = touch(store.videoFile("v.mp4")), kept = touch(store.pictureFile("old.jpg")), unused = touch(store.pictureFile("later.jpg"));
+        assertTrue(store.linksDue());
+        Reel left = store.linkFound(old.id, REEL);
+        assertEquals(1, store.find(null, "").size());
+        assertEquals(REEL + "|Hills|My trip|snow mine shimla|my own words|5|50|v.mp4|old.jpg", all(store.byId(left.id)));
+        assertTrue(video.exists() && kept.exists());
+        assertFalse(unused.exists());
+    }
+    @Test public void bothEditedKeepsBothNotesAndTheLastChoice() {
+        Reel a = entry(SHARED, "Hills", "First", "one", "first note", 5, 50), b = entry(REEL, "To sort", "Second", "two", "second note", 9, 60);
+        a.video = "a.mp4";
+        store.save(a); store.save(b);
+        Reel left = store.linkFound(a.id, REEL);
+        assertEquals(REEL + "|Hills|Second|two one|second note\nfirst note|5|60|a.mp4|null", all(store.byId(left.id)));
+    }
+    @Test public void aNewShareOfAnEditedReelChangesNothing() {
+        Reel mine = entry(REEL, "Hills", "My trip", "snow", "words", 5, 50);
+        store.save(mine);
+        Reel again = new ReelFiler(store).share(null, SHARED, "Reel").reel;
+        assertEquals(2, store.find(null, "").size()); // nobody can know yet
+        assertEquals(mine.id, store.linkFound(again.id, POST).id);
+        assertEquals(REEL + "|Hills|My trip|snow|words|5|50|null|null", all(store.byId(mine.id)));
+        assertNull(store.byId(again.id));
+        assertNull("deleted meanwhile", store.linkFound(again.id, POST));
+    }
+    @Test public void aPostLinkAndAReelLinkAreOneReel() {
+        ReelFiler filer = new ReelFiler(store);
+        filer.share(null, POST, "Reel");
+        assertEquals(ReelFiler.Outcome.ALREADY_SAVED, filer.share(null, REEL + "?igsh=1", "Reel").outcome);
+        assertEquals(1, store.find(null, "").size());
+    }
+    @Test public void aBackupWithDoubleEntriesComesBackAsOne() {
+        Saved s = new Saved();
+        s.reels.add(entry(REEL, "Travel", "Shimla Trip", "shimla", "caption", 9, 0));
+        s.reels.add(entry(POST, "Hills", "Mine", "snow", "mine", 5, 50));
+        assertEquals(1, store.restore(s, new HashMap<>()));
+        assertEquals(POST + "|Hills|Mine|snow shimla|mine|5|50|null|null", all(store.byUrl(REEL)));
+        assertEquals(0, store.restore(s, new HashMap<>()));
+        assertEquals(1, store.find(null, "").size());
+    }
+
+    @Test public void theUpgradeJoinsDoubleEntries() {
+        java.io.File file = new java.io.File(store.getReadableDatabase().getPath()), unused = touch(store.pictureFile("gone.jpg")), kept = touch(store.pictureFile("kept.jpg"));
+        store.close();
+        android.database.sqlite.SQLiteDatabase.deleteDatabase(file);
+        try (android.database.sqlite.SQLiteDatabase old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)) {
+            old.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0)");
+            old.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
+            old.execSQL("CREATE TABLE groups(name TEXT PRIMARY KEY COLLATE NOCASE)");
+            old.execSQL("CREATE TABLE renamed(was TEXT PRIMARY KEY COLLATE NOCASE, now TEXT NOT NULL)");
+            String into = "INSERT INTO reels VALUES(";
+            old.execSQL(into + "1, '" + REEL + "', NULL, 'kept.jpg', 'Mine', 'Hills', 'my note', 'snow', '', 0, -1, 5, 0, 50)");
+            old.execSQL(into + "2, '" + POST + "', 'v.mp4', 'gone.jpg', 'Shimla Trip', 'Travel', 'caption', 'shimla', 'cover', 0, -1, 9, 0, 0)");
+            old.execSQL(into + "3, 'https://www.instagram.com/tv/DAbc12345/', NULL, NULL, 'Reel', 'To sort', '', '', '', 0, 0, 10, 0, 0)");
+            old.execSQL(into + "4, NULL, 'own1.mp4', NULL, 'Film', 'Travel', '', '', '', 0, -1, 11, 0, 0)");
+            old.execSQL(into + "5, NULL, 'own2.mp4', NULL, 'Film', 'Travel', '', '', '', 0, -1, 12, 0, 0)");
+            old.execSQL(into + "6, '" + SHARED + "', NULL, NULL, 'Other', 'Travel', '', '', '', 0, -1, 13, 0, 0)");
+            old.setVersion(4);
+        }
+        assertEquals(4, store.find(null, "").size());
+        assertEquals(REEL + "|Hills|Mine|snow shimla|my note|5|50|v.mp4|kept.jpg", all(store.byId(1)));
+        assertEquals("cover", store.byId(1).coverText);
+        assertTrue(kept.exists());
+        assertFalse(unused.exists());
+        assertTrue("share links are still to be looked up", store.linksDue());
+    }
+
     @Test public void twoThreadsThatFindTheSameDamageSetItAsideOnce() {
         android.content.Context app = RuntimeEnvironment.getApplication();
         android.database.sqlite.SQLiteDatabase damaged = store.getWritableDatabase();

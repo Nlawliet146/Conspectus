@@ -10,10 +10,14 @@ public interface ReelRepository {
     /** Every group there is now. */
     GroupNames groupNames();
     Reel byId(long id);
-    Reel byUrl(String url);
     /** Reels whose caption still has to be read, oldest first. */
     List<Reel> waiting();
     void save(Reel r);
+    /**
+     * Saves a new reel unless the library has it, also under another form of its link.
+     * @return the one that was already there, or null when this one was saved
+     */
+    Reel saveIfNew(Reel r);
     /** Saves only if the user has not edited or deleted the reel meanwhile; says whether it did. */
     boolean saveIfWaiting(Reel r);
     /** Saves the reel and remembers that these words belong to its group, together. */

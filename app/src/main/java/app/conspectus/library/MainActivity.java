@@ -15,6 +15,7 @@ import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.ai.AnalystException;
 import app.conspectus.backup.Backup;
+import app.conspectus.lookup.DuplicateNotice;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.lookup.ReelInbox;
 import app.conspectus.reels.GroupSummary;
@@ -118,9 +119,11 @@ public final class MainActivity extends Activity {
         LookupJob.onChange(() -> { linkMessage.setVisibility(View.GONE); refresh(); limitBox.update(); showNotice(); });
         if (opened) refresh(); // the first time, onCreate has asked already
         opened = true;
+        String missed = DuplicateNotice.takeMissed(this);
+        if (missed != null) tell(missed);
         limitBox.update();
         showNotice();
-        background.run(() -> { if (!store.waiting().isEmpty()) LookupJob.start(getApplicationContext()); });
+        background.run(() -> { if (store.lookupDue()) LookupJob.start(getApplicationContext()); });
     }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
     @Override protected void onDestroy() { super.onDestroy(); background.cancel(); limitBox.hide(); }
@@ -146,8 +149,8 @@ public final class MainActivity extends Activity {
         ReelFiler.Shared s = ReelInbox.add(this, null, text);
         switch (s.outcome) {
             case NOT_A_REEL: tell(getString(R.string.bad_link)); return;
-            case ALREADY_SAVED: link.setText(""); tell(getString(R.string.already_saved, s.reel.group, s.reel.name)); return;
-            default: link.setText(""); tell(getString(R.string.naming)); refresh();
+            case ALREADY_SAVED: link.setText(""); tell(DuplicateNotice.text(this, s.reel)); return;
+            default: link.setText(""); tell(getString(s.reel.linkUnknown() ? R.string.checking_link : R.string.naming)); refresh();
         }
     }
 
@@ -168,6 +171,7 @@ public final class MainActivity extends Activity {
         show(R.id.empty, nothingFound);
         ((TextView) findViewById(R.id.heading)).setText(searching ? R.string.found : R.string.just_saved);
         if (!searching && !nothingSaved && !f.groups.equals(shownGroups)) showGroups(f.groups);
+        if (!nothingSaved) DuplicateNotice.askToNotify(this);
         if (f.damaged && !toldDamaged) tellDamaged();
     }
 

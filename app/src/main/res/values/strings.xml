@@ -34,7 +34,11 @@
     <string name="tags_label">Tags</string>
     <string name="tags_hint">e.g. shimla snow hills</string>
     <string name="default_name">Reel, %1$s</string>
-    <string name="already_saved">Already in %1$s: %2$s</string>
+    <string name="already_saved">Reel already there. It is in %1$s: %2$s</string>
+    <string name="already_title">Reel already there</string>
+    <string name="already_where">It is in %1$s: %2$s</string>
+    <string name="already_channel">Reel already there</string>
+    <string name="checking_link">Got it. Checking the reel…</string>
     <string name="share_bad">That was not an Instagram reel, so nothing was saved.</string>
     <string name="naming">Saved. Naming it now…</string>
     <string name="looking">Reading the caption…</string>

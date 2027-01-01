@@ -1,5 +1,6 @@
 package app.conspectus.reels;
 
+import app.conspectus.instagram.ReelLink;
 import app.conspectus.sorting.Groups;
 
 /** One saved reel. */
@@ -30,6 +31,8 @@ public final class Reel {
     public boolean waiting() { return url != null && tries >= 0 && tries < MAX_TRIES; }
     /** True when there is no further try after this one. */
     public boolean lastTry() { return tries >= MAX_TRIES - 1; }
+    /** Its link is a share token, so the same reel may be here under its own link too. */
+    public boolean linkUnknown() { return url != null && ReelLink.isShareToken(url); }
     public void wantCaption() { tries = 0; }
     void lookupFailed() { tries++; }
     /** Whether the same reel from a backup should replace this one. */
