@@ -4,4 +4,4 @@ Captions can be spam, so the cover picture is a second witness. ML Kit with its 
 account or fee, covers Hindi and English, and works without Google Play services. The costs are a much larger app and
 usage figures sent to Google (not pictures).
 
-An online AI check, creator memory, song hints and audio were considered and set aside by the owner for the first iteration.
+Creator memory, song hints and audio were considered and set aside by the owner for the first iteration. Online AI came back in [decision 3](0003-the-users-own-ai.md).

@@ -2,6 +2,7 @@ package app.conspectus.cover;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -16,6 +17,13 @@ public final class Pictures {
     /** @return null when the bytes are not a picture */
     public static Bitmap decode(InputStream in) throws IOException {
         return BitmapFactory.decodeStream(in);
+    }
+
+    /** Big enough to read words on it, small enough to send quickly. */
+    public static byte[] jpegToSend(Bitmap b) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out);
+        return out.toByteArray();
     }
 
     public static void saveSmall(Bitmap b, File to) throws IOException {

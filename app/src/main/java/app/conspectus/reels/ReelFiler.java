@@ -1,5 +1,6 @@
 package app.conspectus.reels;
 
+import app.conspectus.ai.Analysis;
 import app.conspectus.instagram.ReelLink;
 import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Judge;
@@ -62,6 +63,23 @@ public final class ReelFiler {
         r.coverText = shorten(coverText);
         r.picture = picture;
         judge(r, things);
+        r.noCaptionNeeded();
+        return reels.saveIfWaiting(r);
+    }
+
+    /**
+     * Files the reel the way the user's own AI understood it.
+     * @return false when the user edited or deleted the reel meanwhile, so the picture is not in use
+     */
+    public boolean analysed(long id, Analysis a, String picture) {
+        Reel r = waiting(id);
+        if (r == null) return false;
+        r.coverText = shorten(a.coverText);
+        r.picture = picture;
+        r.group = a.group;
+        r.tags = a.tags;
+        r.check = a.unsure;
+        if (!a.title.isEmpty()) r.name = a.title;
         r.noCaptionNeeded();
         return reels.saveIfWaiting(r);
     }

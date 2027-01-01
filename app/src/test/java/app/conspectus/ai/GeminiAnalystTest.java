@@ -1,0 +1,58 @@
+package app.conspectus.ai;
+
+import static org.junit.Assert.*;
+
+import java.util.*;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import org.json.JSONObject;
+import org.junit.*;
+
+/** Talks to a stand-in server, so it checks our side of the conversation, not Google's. */
+public class GeminiAnalystTest {
+    private final MockWebServer server = new MockWebServer();
+    private int status = 200;
+    private String reply = "";
+
+    @After public void stop() throws Exception { server.shutdown(); }
+
+    private Analysis ask() throws AnalystException {
+        server.enqueue(new MockResponse().setResponseCode(status).setBody(reply));
+        return new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort")
+            .analyse(new Evidence("Snow ❄", new byte[]{1, 2, 3}, Arrays.asList("Travel", "To sort"), Collections.singletonList("zumba: Dance")));
+    }
+    private static String answer(String json) throws org.json.JSONException {
+        return new JSONObject().put("candidates", Collections.singletonList(new JSONObject().put("content", new JSONObject()
+            .put("parts", Arrays.asList(new JSONObject().put("thought", true).put("text", "hmm"), new JSONObject().put("text", json)))))).toString();
+    }
+    private void failsWith(AnalystException.Reason r) {
+        try { ask(); fail(); } catch (AnalystException e) { assertEquals(r, e.reason); assertFalse(e.getMessage().contains("k3y")); }
+    }
+
+    @Test public void asksAndReads() throws Exception {
+        reply = answer("{\"cover_text\":\"Shimla\",\"title\":\" Shimla  Winter Trip \",\"group\":\"Travel\",\"tags\":[\"#Shimla\",\"snow\",\"snow\"],\"confidence\":0.9}");
+        Analysis a = ask();
+        assertEquals("Travel | Shimla Winter Trip | shimla snow | Shimla | false", a.group + " | " + a.title + " | " + a.tags + " | " + a.coverText + " | " + a.unsure);
+        RecordedRequest sent = server.takeRequest();
+        assertEquals("k3y", sent.getHeader("x-goog-api-key"));
+        String asked = sent.getBody().readUtf8();
+        assertTrue(asked.contains("\"AQID\"") && asked.contains("zumba: Dance") && asked.contains("Snow ❄"));
+    }
+    @Test public void unknownGroupAndLowConfidenceAreDoubtful() throws Exception {
+        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Invented\",\"tags\":[],\"confidence\":1}");
+        assertEquals("To sort", ask().group);
+        assertTrue(ask().unsure);
+        reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Travel\",\"tags\":[],\"confidence\":0.3}");
+        assertTrue(ask().unsure);
+    }
+    @Test public void tellsRefusalsApart() throws Exception {
+        status = 400; reply = "{\"error\":{\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}"; failsWith(AnalystException.Reason.KEY_REFUSED);
+        reply = "{\"error\":{}}"; failsWith(AnalystException.Reason.UNAVAILABLE);
+        status = 403; failsWith(AnalystException.Reason.KEY_REFUSED);
+        status = 429; failsWith(AnalystException.Reason.LIMIT_REACHED);
+        status = 503; failsWith(AnalystException.Reason.UNAVAILABLE);
+        status = 200; reply = "{\"candidates\":[]}"; failsWith(AnalystException.Reason.UNAVAILABLE); // blocked by Google's filters
+        reply = answer("not json"); failsWith(AnalystException.Reason.UNAVAILABLE);
+    }
+}

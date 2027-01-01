@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Internet is used for one thing: reading the public caption and cover of a reel the user shared. -->
+<!-- Internet is used for reading the public caption and cover of a reel the user shared,
+     and, only if the user connected one, asking their own AI about it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -37,6 +38,8 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <activity android:name=".settings.AiSettingsActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".library.PlayerActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@style/PlayerTheme" />

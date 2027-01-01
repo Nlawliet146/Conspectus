@@ -3,6 +3,7 @@ package app.conspectus.reels;
 import static app.conspectus.reels.ReelFiler.Outcome.*;
 import static org.junit.Assert.*;
 
+import app.conspectus.ai.Analysis;
 import java.util.*;
 import org.junit.Test;
 
@@ -67,6 +68,15 @@ public class ReelFilerTest {
         assertEquals("Snow Shimla Trip", r.name);
         assertFalse(r.waiting());
         assertFalse(filer.coverRead(r.id, "late", Collections.emptyList(), "a.jpg"));
+    }
+
+    @Test public void theUsersAiDecidesWhenItAnswers() {
+        Reel r = filer.share(null, LINK, "x").reel;
+        filer.captionRead(r.id, "Japan makes electricity from footsteps", true);
+        assertTrue(filer.analysed(r.id, new Analysis("Food", "Maggi In Snow", "maggi snow", "", false), "a.jpg"));
+        assertEquals("Food | Maggi In Snow | maggi snow | false", r.group + " | " + r.name + " | " + r.tags + " | " + r.check);
+        assertFalse(r.waiting());
+        assertFalse(filer.analysed(r.id, new Analysis("Tech", "Late", "", "", false), null));
     }
 
     private static final class Memory implements ReelRepository {

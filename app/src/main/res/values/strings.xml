@@ -43,4 +43,19 @@
     <string name="naming">Saved. Naming it now…</string>
     <string name="looking">Reading the caption…</string>
     <string name="check">Check</string>
+    <string name="ai_button">AI</string>
+    <string name="ai_title">Connect your AI</string>
+    <string name="ai_body">With your own Google Gemini key, each new reel is named by Gemini, which looks at the caption and the cover together. Both are sent to Google. On the free plan, Google may use them to improve its products. Without a key, reels are sorted on this phone.</string>
+    <string name="ai_make">Create a free key at Google AI Studio</string>
+    <string name="ai_key">Gemini key</string>
+    <string name="ai_connect">Connect</string>
+    <string name="ai_remove">Remove key</string>
+    <string name="ai_off">Not connected. Reels are sorted on this phone.</string>
+    <string name="ai_on">Connected to Gemini.</string>
+    <string name="ai_checking">Checking the key…</string>
+    <string name="ai_refused">Google refused this key. Check it, or create a new one. Reels are sorted on this phone.</string>
+    <string name="ai_limit">Connected, but the free limit is reached. Reels are sorted on this phone until it resets.</string>
+    <string name="ai_unavailable">Gemini could not be reached. Try again later. Reels are sorted on this phone meanwhile.</string>
+    <string name="ai_need_key">Paste your Gemini key first.</string>
+    <string name="ai_not_saved">This phone could not store the key safely, so it was not saved.</string>
 </resources>

@@ -24,6 +24,7 @@ import app.conspectus.capture.SaveActivity;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
+import app.conspectus.settings.AiSettingsActivity;
 import app.conspectus.sorting.Groups;
 import app.conspectus.ui.Ui;
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public final class MainActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) { open(reels.get(pos)); }
         });
+        findViewById(R.id.ai).setOnClickListener(v -> startActivity(new Intent(this, AiSettingsActivity.class)));
         findViewById(R.id.add).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, SaveActivity.class)); }
         });

@@ -5,10 +5,12 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import app.conspectus.sorting.Groups;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -84,6 +86,20 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     @Override public List<Reel> waiting() {
         List<Reel> out = new ArrayList<Reel>();
         for (Reel r : query("url IS NOT NULL AND tries >= 0", null)) if (r.waiting()) out.add(0, r);
+        return out;
+    }
+    /** Every group a reel can go to: the built-in ones and the user's own. */
+    public List<String> allGroups() {
+        Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
+        all.addAll(groupCounts().keySet());
+        return new ArrayList<String>(all);
+    }
+
+    /** The words the user corrected most, e.g. "zumba: Evening class". */
+    public List<String> corrections(int max) {
+        List<String> out = new ArrayList<String>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT word, grp FROM learned ORDER BY votes DESC, rowid DESC LIMIT " + max, null);
+        try { while (c.moveToNext()) out.add(c.getString(0) + ": " + c.getString(1)); } finally { c.close(); }
         return out;
     }
     private Reel one(String where, String arg) {
