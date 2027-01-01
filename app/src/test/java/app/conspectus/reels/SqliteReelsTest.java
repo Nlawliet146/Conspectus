@@ -40,12 +40,32 @@ public class SqliteReelsTest {
     }
 
     @Test public void olderLibrariesGetRoomForSummaries() {
-        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.create(null)) {
-            db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, name TEXT NOT NULL)"); // as far as it matters here
-            db.execSQL("INSERT INTO reels VALUES(1,'Momos')");
-            store.onUpgrade(db, 4, 5);
-            assertEquals("Momos", android.database.DatabaseUtils.stringForQuery(db, "SELECT name || summary FROM reels", null));
+        String v4 = "CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0";
+        for (int from : new int[]{4, 5}) try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.create(null)) {
+            db.execSQL(v4 + (from == 5 ? ", code TEXT)" : ")"));
+            for (String link : from == 5 ? new String[]{REEL} : new String[]{REEL, POST})
+                db.execSQL("INSERT INTO reels(url,name,grp,note,tags,cover_text,doubtful,tries,saved_at) VALUES(?,'Momos','Food','','','',0,-1,5)", new Object[]{link});
+            store.onUpgrade(db, from, 6);
+            assertEquals("1 Momos", android.database.DatabaseUtils.stringForQuery(db, "SELECT count(*) || ' ' || name || summary FROM reels", null));
         }
+    }
+    @Test public void joiningKeepsTheSummary() {
+        for (boolean onTheShared : new boolean[]{true, false}) {
+            empty();
+            Reel shared = entry(SHARED, "Hills", "First", "", "", 5, 50), found = entry(REEL, "Hills", "Second", "", "", 9, 60);
+            store.save(shared); store.save(found);
+            assertTrue(store.setSummary(onTheShared ? shared : found, "A snowy trip."));
+            assertEquals("A snowy trip.", store.byId(store.linkFound(shared.id, REEL).id).summary);
+        }
+    }
+    @Test public void theSummaryStaysWhenOnlyTheFormOfTheLinkChanges() {
+        Reel r = entry(SHARED, "Hills", "First", "", "", 5, 0);
+        store.save(r);
+        store.setSummary(r, "A snowy trip.");
+        r = store.linkFound(r.id, REEL);
+        r.url = POST;
+        store.save(r);
+        assertEquals("A snowy trip.", store.byId(r.id).summary);
     }
     @Test public void aSummaryIsKeptUntilTheLinkChanges() {
         Reel r = reel("a", "Food", "Momos"); // still without a summary in memory, like an open screen

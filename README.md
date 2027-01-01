@@ -133,7 +133,8 @@ The reasons behind the main choices, and their limits:
 5. [The app makes the groups](docs/decisions/0005-groups-made-by-the-app.md)
 6. [What keeps saved reels safe](docs/decisions/0006-keeping-reels-safe.md)
 7. [How the app stays smooth on slow phones](docs/decisions/0007-smooth-on-slow-phones.md)
-8. [Summarize a reel only when asked](docs/decisions/0008-summaries-on-request.md)
+8. [One entry per reel](docs/decisions/0008-one-entry-per-reel.md)
+9. [Summarize a reel only when asked](docs/decisions/0009-summaries-on-request.md)
 
 ### Look
 

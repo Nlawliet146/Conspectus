@@ -1,4 +1,4 @@
-# 8. Summaries only when asked for
+# 9. Summaries only when asked for
 
 **Chosen by the owner, 2 January 2027: like Drive's "summarize" button, not for every reel.**
 
