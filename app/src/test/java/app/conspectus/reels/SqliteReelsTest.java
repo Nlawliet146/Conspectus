@@ -26,6 +26,19 @@ public class SqliteReelsTest {
         return r;
     }
 
+    @Test public void searchFindsWhatTheAiFound() {
+        ReelFiler filer = new ReelFiler(store);
+        Reel r = filer.share(null, "https://www.instagram.com/reel/Dhaf1qstdEX/", "Reel").reel;
+        filer.captionRead(r.id, "Cartoon Network", true);
+        filer.analysed(r.id, new app.conspectus.ai.Analysis("Anime", "Doraemon vs Saitama", "fight mashup", "define aura", false), null);
+        reel("other_1", "Food", "Momos");
+        for (String typed : new String[]{"MASHUP", "mash", "saitama", "anime", "aura", "network", "fight doraemon"}) {
+            assertEquals(typed, 1, store.find(null, typed).size());
+            assertEquals(typed, r.id, store.find(null, typed).get(0).id);
+        }
+        assertTrue(store.find(null, "fight momos").isEmpty());
+    }
+
     @Test public void startsWithoutGroups() { assertTrue(store.groups().isEmpty()); }
 
     @Test public void renamingCarriesEverythingOver() {
