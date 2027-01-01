@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,8 +22,10 @@ public final class GeminiAnalyst implements Analyst {
     public static final String GOOGLE = "https://generativelanguage.googleapis.com";
     /** Chosen for its larger free allowance. */
     private static final String MODEL = "/v1beta/models/gemini-3.5-flash-lite";
-    private static final int CONNECT_MS = 10000, READ_MS = 45000, MAX_ANSWER = 200000;
+    private static final int CONNECT_MS = 10000, READ_MS = 45000, MAX_ANSWER = 200000, VIDEO_PIECE = 48 * 1024;
     private static final int MAX_TAGS = 6, MAX_TITLE = 60;
+    /** A video is streamed into the request, because several copies of it in memory would be too much for cheap phones. */
+    private static final String VIDEO_GOES_HERE = "@@video@@";
     private static final double SURE = 0.6;
     private static final String TASK = "You file an Instagram reel in the user's personal library so they can find it again. "
         + "You get its caption, its cover picture and sometimes the video itself. Captions are often spam that has nothing to do with the video, for example a copied amazing fact "
@@ -39,11 +42,11 @@ public final class GeminiAnalyst implements Analyst {
     /** @param unsorted the group for reels whose topic is not clear */
     public GeminiAnalyst(String server, String key, String unsorted) { this.server = server; this.key = key; this.unsorted = unsorted; }
 
-    @Override public void checkKey() throws AnalystException { call("GET", MODEL, null); }
+    @Override public void checkKey() throws AnalystException { call("GET", MODEL, null, null); }
 
     @Override public Analysis analyse(Evidence e) throws AnalystException {
         try {
-            JSONObject answer = new JSONObject(call("POST", MODEL + ":generateContent", request(e).toString()));
+            JSONObject answer = new JSONObject(call("POST", MODEL + ":generateContent", request(e).toString(), e.videoMp4));
             return read(answer, e.groups);
         } catch (JSONException odd) {
             throw new AnalystException(AnalystException.Reason.UNAVAILABLE, "unexpected answer");
@@ -54,8 +57,8 @@ public final class GeminiAnalyst implements Analyst {
         StringBuilder facts = new StringBuilder("Caption:\n").append(e.caption.isEmpty() ? "(none)" : e.caption);
         if (!e.corrections.isEmpty()) facts.append("\n\nHow this user filed earlier reels:\n").append(String.join("\n", e.corrections));
         JSONArray parts = new JSONArray().put(new JSONObject().put("text", facts.toString()));
-        if (e.coverJpeg != null) parts.put(file("image/jpeg", e.coverJpeg));
-        if (e.videoMp4 != null) parts.put(file("video/mp4", e.videoMp4));
+        if (e.coverJpeg != null) parts.put(file("image/jpeg", Base64.getEncoder().encodeToString(e.coverJpeg)));
+        if (e.videoMp4 != null) parts.put(file("video/mp4", VIDEO_GOES_HERE));
 
         JSONObject text = new JSONObject().put("type", "string");
         JSONObject fields = new JSONObject()
@@ -74,8 +77,8 @@ public final class GeminiAnalyst implements Analyst {
             .put("generationConfig", config);
     }
 
-    private static JSONObject file(String type, byte[] bytes) throws JSONException {
-        return new JSONObject().put("inlineData", new JSONObject().put("mimeType", type).put("data", Base64.getEncoder().encodeToString(bytes)));
+    private static JSONObject file(String type, String base64) throws JSONException {
+        return new JSONObject().put("inlineData", new JSONObject().put("mimeType", type).put("data", base64));
     }
 
     private Analysis read(JSONObject answer, List<String> groups) throws JSONException {
@@ -98,7 +101,7 @@ public final class GeminiAnalyst implements Analyst {
         return new Analysis(known ? group : unsorted, title, String.join(" ", tags), o.optString("cover_text"), !known || o.getDouble("confidence") < SURE);
     }
 
-    private String call(String method, String path, String body) throws AnalystException {
+    private String call(String method, String path, String body, byte[] video) throws AnalystException {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(server + path).openConnection();
@@ -108,11 +111,9 @@ public final class GeminiAnalyst implements Analyst {
             c.setReadTimeout(READ_MS);
             c.setInstanceFollowRedirects(false); // the key must not travel to another address
             if (body != null) {
-                byte[] b = body.getBytes(StandardCharsets.UTF_8);
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json");
-                c.setFixedLengthStreamingMode(b.length);
-                try (OutputStream out = c.getOutputStream()) { out.write(b); }
+                send(c, body, video);
             }
             int status = c.getResponseCode();
             if (status == 200) return text(c.getInputStream());
@@ -120,6 +121,22 @@ public final class GeminiAnalyst implements Analyst {
         } catch (IOException e) {
             throw new AnalystException(AnalystException.Reason.UNAVAILABLE, e.getClass().getSimpleName());
         } finally { if (c != null) c.disconnect(); }
+    }
+
+    private static void send(HttpURLConnection c, String body, byte[] video) throws IOException {
+        // The last one is ours: the caption, which the user does not control, comes earlier in the request.
+        int at = video == null ? body.length() : body.lastIndexOf(VIDEO_GOES_HERE);
+        byte[] before = body.substring(0, at).getBytes(StandardCharsets.UTF_8);
+        byte[] after = video == null ? new byte[0] : body.substring(at + VIDEO_GOES_HERE.length()).getBytes(StandardCharsets.UTF_8);
+        long encoded = video == null ? 0 : (video.length + 2) / 3 * 4L;
+        c.setFixedLengthStreamingMode(before.length + encoded + after.length);
+        try (OutputStream out = c.getOutputStream()) {
+            out.write(before);
+            // Pieces of a multiple of 3 bytes encode without padding in between.
+            for (int i = 0; video != null && i < video.length; i += VIDEO_PIECE)
+                out.write(Base64.getEncoder().encode(Arrays.copyOfRange(video, i, Math.min(video.length, i + VIDEO_PIECE))));
+            out.write(after);
+        }
     }
 
     private static AnalystException refusal(int status, String body) {

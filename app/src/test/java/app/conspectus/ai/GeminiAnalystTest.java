@@ -39,6 +39,18 @@ public class GeminiAnalystTest {
         String asked = sent.getBody().readUtf8();
         assertTrue(asked.contains("\"AQID\"") && asked.contains("zumba: Dance") && asked.contains("Snow ❄"));
     }
+    @Test public void sendsTheWholeVideo() throws Exception {
+        byte[] video = new byte[100001];
+        new Random(1).nextBytes(video);
+        server.enqueue(new MockResponse().setBody(answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Travel\",\"tags\":[],\"confidence\":1}")));
+        new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort")
+            .analyse(new Evidence("a caption with @@video@@ in it", null, video, Arrays.asList("Travel"), Collections.emptyList()));
+        JSONObject sent = new JSONObject(server.takeRequest().getBody().readUtf8());
+        org.json.JSONArray parts = sent.getJSONArray("contents").getJSONObject(0).getJSONArray("parts");
+        assertTrue(parts.getJSONObject(0).getString("text").contains("with @@video@@ in"));
+        assertArrayEquals(video, Base64.getDecoder().decode(parts.getJSONObject(1).getJSONObject("inlineData").getString("data")));
+        assertEquals("MEDIA_RESOLUTION_LOW", sent.getJSONObject("generationConfig").getString("mediaResolution"));
+    }
     @Test public void unknownGroupAndLowConfidenceAreDoubtful() throws Exception {
         reply = answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Invented\",\"tags\":[],\"confidence\":1}");
         assertEquals("To sort", ask().group);

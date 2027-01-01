@@ -9,7 +9,8 @@ import java.util.regex.Pattern;
 
 /** Gets a reel's video when Instagram's public embed offers one, which it does for only some reels. It is kept in memory, never on disk. */
 public final class ReelVideo {
-    private static final int MAX_PAGE = 600000, MAX_VIDEO = 8000000;
+    private static final int MAX_PAGE = 600000;
+    private static final int MAX_VIDEO = 13000000; // Gemini takes 20 MB per request, and sending makes it a third larger
     private static final Pattern CODE = Pattern.compile("instagram\\.com/(?:reel|p|tv)/([A-Za-z0-9_-]+)");
     // The embed holds JSON inside a JavaScript string, so quotes and slashes are escaped once or more.
     private static final Pattern VIDEO = Pattern.compile("video_url\\\\*\"\\s*:\\s*\\\\*\"(https:.+?)\\\\*\"");

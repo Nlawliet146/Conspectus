@@ -21,7 +21,11 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** The user's AI key, encrypted with a key that never leaves the phone. Not part of any backup (see res/xml). */
 public final class AiSettings {
-    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed", LIMITED_AT = "limited_at";
+    private static final String TAG = "ConspectusSettings", FILE = "ai", SAVED_KEY = "key", PROBLEM = "problem", LIMIT_ENDS = "limit_ends", DISMISSED = "limit_dismissed", LIMITED_AT = "limited_at", FAILS = "fails", OUT_DISMISSED = "out_dismissed";
+    /** From limitNotice: Gemini keeps failing and Google gave no reason. */
+    public static final long UNKNOWN_RESET = Long.MAX_VALUE;
+    /** A single failure is normal and not worth a warning. */
+    private static final int MANY_FAILS = 3;
     /** Google's reset time is only an expectation, so a new try now and then decides. */
     private static final long TRY_AGAIN_MS = 10 * 60 * 1000;
     private static final String STORE = "AndroidKeyStore", ALIAS = "conspectus-ai", CIPHER = "AES/GCM/NoPadding";
@@ -55,11 +59,18 @@ public final class AiSettings {
 
     static Analyst analystFor(String key) { return new GeminiAnalyst(GeminiAnalyst.GOOGLE, key, Groups.UNSORTED); }
 
-    /** Not 0 while the warning should show: the limit is reached and the user has not dismissed it. The time itself is a guess, so never show it. */
-    public long limitNotice() { return prefs.getLong(DISMISSED, 0) == prefs.getLong(LIMIT_ENDS, 0) ? 0 : limitEndsAt(); }
+    /**
+     * Not 0 while a warning should show that the user has not dismissed: UNKNOWN_RESET when Gemini keeps failing without a reason,
+     * any other number when the daily limit is reached. That number is a guess at the time, so never show it.
+     */
+    public long limitNotice() {
+        long ends = limitEndsAt();
+        if (ends != 0) return prefs.getLong(DISMISSED, 0) == ends ? 0 : ends;
+        return out() && prefs.getInt(FAILS, 0) >= MANY_FAILS && !prefs.getBoolean(OUT_DISMISSED, false) ? UNKNOWN_RESET : 0;
+    }
 
-    /** Keeps the warning away until the limit is next reached. */
-    public void dismissLimitNotice() { prefs.edit().putLong(DISMISSED, prefs.getLong(LIMIT_ENDS, 0)).apply(); }
+    /** Keeps the warning away until Gemini has worked again, or the limit is next reached. */
+    public void dismissLimitNotice() { prefs.edit().putLong(DISMISSED, limitEndsAt()).putBoolean(OUT_DISMISSED, true).apply(); }
 
     /** What went wrong last, or null when the AI last answered. */
     public AnalystException.Reason problem() {
@@ -68,10 +79,10 @@ public final class AiSettings {
         return r == AnalystException.Reason.LIMIT_REACHED && limitEndsAt() == 0 ? null : r;
     }
 
-    public void answered() { prefs.edit().remove(PROBLEM).remove(LIMIT_ENDS).apply(); }
+    public void answered() { prefs.edit().remove(PROBLEM).remove(LIMIT_ENDS).remove(FAILS).remove(OUT_DISMISSED).apply(); }
 
     public void failed(AnalystException.Reason r) {
-        SharedPreferences.Editor e = prefs.edit().putString(PROBLEM, r.name());
+        SharedPreferences.Editor e = prefs.edit().putString(PROBLEM, r.name()).putInt(FAILS, prefs.getInt(FAILS, 0) + 1);
         if (r == AnalystException.Reason.LIMIT_REACHED) {
             long now = System.currentTimeMillis();
             e.putLong(LIMITED_AT, now);
@@ -86,7 +97,7 @@ public final class AiSettings {
         byte[] iv = c.getIV(), hidden = c.doFinal(key.getBytes(StandardCharsets.UTF_8)), both = new byte[IV_BYTES + hidden.length];
         System.arraycopy(iv, 0, both, 0, IV_BYTES);
         System.arraycopy(hidden, 0, both, IV_BYTES, hidden.length);
-        prefs.edit().putString(SAVED_KEY, Base64.encodeToString(both, Base64.NO_WRAP)).remove(PROBLEM).remove(LIMIT_ENDS).apply();
+        prefs.edit().putString(SAVED_KEY, Base64.encodeToString(both, Base64.NO_WRAP)).remove(PROBLEM).remove(LIMIT_ENDS).remove(FAILS).remove(OUT_DISMISSED).apply();
     }
 
     void remove() { prefs.edit().clear().apply(); }

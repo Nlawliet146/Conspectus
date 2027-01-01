@@ -12,7 +12,7 @@
 
 ## When Gemini is unsure
 
-The app then also sends the video, if Instagram's public embed offers one of at most 8 MB. About 1 in 6 reels tried had one.
+The app then also sends the video, if Instagram's public embed offers one of at most 13 MB. About 1 in 6 reels tried had one.
 The video is held in memory for that one request and never written to the phone. The owner agreed to this.
 
 ## When the free limit runs out
