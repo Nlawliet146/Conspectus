@@ -89,7 +89,7 @@ final class BackupFile {
     private static JSONObject json(Saved s) throws JSONException {
         JSONArray reels = new JSONArray();
         for (Reel r : s.reels) reels.put(new JSONObject()
-            .put("url", r.url).put("name", r.name).put("group", r.group).put("tags", r.tags).put("note", r.note).put("coverText", r.coverText)
+            .put("url", r.url).put("name", r.name).put("group", r.group).put("tags", r.tags).put("note", r.note).put("coverText", r.coverText).put("summary", r.summary)
             .put("check", r.check).put("savedAt", r.savedAt).put("editedAt", r.editedAt).put("waiting", r.waiting()));
         JSONObject learned = new JSONObject();
         for (Map.Entry<String, Map<String, Integer>> w : s.learned.entrySet()) learned.put(w.getKey(), new JSONObject(w.getValue()));
@@ -127,6 +127,7 @@ final class BackupFile {
         r.tags = cut(o.getString("tags"), Reel.MAX_TEXT);
         r.note = cut(o.getString("note"), Reel.MAX_TEXT);
         r.coverText = cut(o.getString("coverText"), Reel.MAX_TEXT);
+        r.summary = cut(o.optString("summary"), Reel.MAX_TEXT); // missing in backups before version 0.3
         r.check = o.getBoolean("check");
         long now = System.currentTimeMillis(); // a time in the future would win over every later edit
         r.savedAt = Math.min(now, o.getLong("savedAt"));

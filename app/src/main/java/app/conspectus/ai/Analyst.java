@@ -4,6 +4,8 @@ package app.conspectus.ai;
 public interface Analyst {
     /** Blocks. */
     Analysis analyse(Evidence evidence) throws AnalystException;
+    /** Blocks. One or two sentences about the reel, never empty. */
+    String summarise(Evidence evidence) throws AnalystException;
     /** Blocks. Returns normally when the key works. Does not use up the user's free requests. */
     void checkKey() throws AnalystException;
 }

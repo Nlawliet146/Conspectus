@@ -39,6 +39,18 @@ public class GeminiAnalystTest {
         String asked = sent.getBody().readUtf8();
         assertTrue(asked.contains("\"AQID\"") && asked.contains("The user's groups: Travel") && asked.contains("zumba: Dance") && asked.contains("Snow ❄"));
     }
+    @Test public void summarises() throws Exception {
+        GeminiAnalyst ai = new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort");
+        Evidence e = new Evidence("Snow ❄", new byte[]{1, 2, 3}, null, Collections.emptyList(), Collections.emptyList());
+        server.enqueue(new MockResponse().setBody(answer("{\"summary\":\" A trip\\n to Shimla. \"}")));
+        assertEquals("A trip to Shimla.", ai.summarise(e));
+        String asked = server.takeRequest().getBody().readUtf8();
+        assertTrue(asked.contains("\"AQID\"") && asked.contains("Snow ❄") && !asked.contains("groups"));
+        for (String bad : new String[]{"{\"summary\":\" \"}", "{}", "oops"}) {
+            server.enqueue(new MockResponse().setBody(answer(bad)));
+            try { ai.summarise(e); fail(bad); } catch (AnalystException x) { assertEquals(AnalystException.Reason.UNAVAILABLE, x.reason); }
+        }
+    }
     @Test public void sendsTheWholeVideo() throws Exception {
         byte[] video = new byte[100001];
         new Random(1).nextBytes(video);

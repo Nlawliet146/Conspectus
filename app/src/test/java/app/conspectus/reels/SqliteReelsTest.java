@@ -39,6 +39,68 @@ public class SqliteReelsTest {
         assertTrue(store.find(null, "fight momos").isEmpty());
     }
 
+    @Test public void olderLibrariesGetRoomForSummaries() {
+        String v4 = "CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0";
+        for (int from : new int[]{4, 5}) try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.create(null)) {
+            db.execSQL(v4 + (from == 5 ? ", code TEXT)" : ")"));
+            for (String link : from == 5 ? new String[]{REEL} : new String[]{REEL, POST})
+                db.execSQL("INSERT INTO reels(url,name,grp,note,tags,cover_text,doubtful,tries,saved_at) VALUES(?,'Momos','Food','','','',0,-1,5)", new Object[]{link});
+            store.onUpgrade(db, from, 6);
+            assertEquals("1 Momos", android.database.DatabaseUtils.stringForQuery(db, "SELECT count(*) || ' ' || name || summary FROM reels", null));
+        }
+    }
+    @Test public void joiningKeepsTheSummary() {
+        for (boolean onTheShared : new boolean[]{true, false}) {
+            empty();
+            Reel shared = entry(SHARED, "Hills", "First", "", "", 5, 50), found = entry(REEL, "Hills", "Second", "", "", 9, 60);
+            store.save(shared); store.save(found);
+            assertTrue(store.setSummary(onTheShared ? shared : found, "A snowy trip."));
+            assertEquals("A snowy trip.", store.byId(store.linkFound(shared.id, REEL).id).summary);
+        }
+    }
+    @Test public void theSummaryStaysWhenOnlyTheFormOfTheLinkChanges() {
+        Reel r = entry(SHARED, "Hills", "First", "", "", 5, 0);
+        store.save(r);
+        store.setSummary(r, "A snowy trip.");
+        r = store.linkFound(r.id, REEL);
+        r.url = POST;
+        store.save(r);
+        assertEquals("A snowy trip.", store.byId(r.id).summary);
+    }
+    @Test public void aSummaryIsKeptUntilTheLinkChanges() {
+        Reel r = reel("a", "Food", "Momos"); // still without a summary in memory, like an open screen
+        store.setSummary(r, "Steamed dumplings in Delhi.");
+        r.name = "Best momos";
+        store.saveAndLearn(r, Collections.singleton("momos"));
+        assertEquals("Steamed dumplings in Delhi.", store.byId(r.id).summary);
+        assertEquals(1, store.find(null, "dumplings").size());
+        r.url = "https://www.instagram.com/reel/b/";
+        store.saveAndLearn(r, Collections.singleton("momos"));
+        assertEquals("", store.byId(r.id).summary);
+    }
+    @Test public void aLateSummaryIsNotPutOnAnotherReel() {
+        Reel asked = reel("a", "Food", "Momos"), now = store.byId(asked.id);
+        now.url = "https://www.instagram.com/reel/b/";
+        store.saveAndLearn(now, Collections.singleton("momos"));
+        store.setSummary(asked, "Old reel.");
+        assertEquals("", store.byId(asked.id).summary);
+    }
+    @Test public void restoringFillsInSummariesButReplacesNone() {
+        Reel a = reel("a", "Food", "Momos"), b = reel("b", "Food", "Cake");
+        store.setSummary(b, "Mine.");
+        Saved s = new Saved();
+        for (String code : new String[]{"a", "b", "c"}) {
+            Reel r = new Reel();
+            r.url = "https://www.instagram.com/reel/" + code + "/"; r.group = "Food"; r.name = "x"; r.summary = "From backup.";
+            s.reels.add(r);
+        }
+        store.restore(s, new HashMap<>());
+        assertEquals("From backup.", store.byId(a.id).summary);
+        assertEquals("Mine.", store.byId(b.id).summary);
+        assertEquals(3, store.find(null, "").size());
+        assertEquals(2, store.find(null, "from backup").size());
+    }
+
     @Test public void startsWithoutGroups() { assertTrue(store.groups().isEmpty()); }
 
     @Test public void renamingCarriesEverythingOver() {

@@ -19,7 +19,7 @@ public class BackupFileTest {
     private static Reel reel(String code, String name) {
         Reel r = new Reel();
         r.url = "https://www.instagram.com/reel/" + code + "/"; r.name = name; r.group = "Travel"; r.tags = "snow manali"; r.note = "बर्फ ❄";
-        r.coverText = "cover"; r.check = true; r.savedAt = 5; r.editedAt = 7;
+        r.coverText = "cover"; r.summary = "A snowy trip."; r.check = true; r.savedAt = 5; r.editedAt = 7;
         return r;
     }
 
@@ -39,8 +39,8 @@ public class BackupFileTest {
         Map<Integer, byte[]> covers = new HashMap<>();
         BackupFile.read(new ByteArrayInputStream(file.toByteArray()), x -> got[0] = x, covers::put);
         Reel r = got[0].reels.get(0);
-        assertEquals("https://www.instagram.com/reel/DAbc_12-x/|Snow|Travel|snow manali|बर्फ ❄|cover|true|5|7|false",
-            String.join("|", r.url, r.name, r.group, r.tags, r.note, r.coverText, "" + r.check, "" + r.savedAt, "" + r.editedAt, "" + r.waiting()));
+        assertEquals("https://www.instagram.com/reel/DAbc_12-x/|Snow|Travel|snow manali|बर्फ ❄|cover|A snowy trip.|true|5|7|false",
+            String.join("|", r.url, r.name, r.group, r.tags, r.note, r.coverText, r.summary, "" + r.check, "" + r.savedAt, "" + r.editedAt, "" + r.waiting()));
         assertTrue(got[0].reels.get(1).waiting());
         assertEquals(s.groups, got[0].groups);
         assertEquals(s.learned, got[0].learned);
@@ -63,6 +63,7 @@ public class BackupFileTest {
             + "\"coverText\":\"\",\"check\":false,\"savedAt\":9000000000000000,\"editedAt\":9000000000000000,\"waiting\":false}],\"groups\":[],\"learned\":{\"w\":{\"g\":-5}}}")), x -> got[0] = x, (i, b) -> {});
         Reel r = got[0].reels.get(0);
         assertEquals("To sort", r.group);
+        assertEquals("older backups have none", "", r.summary);
         assertTrue(r.savedAt <= System.currentTimeMillis() && r.editedAt <= System.currentTimeMillis());
         assertEquals(Collections.singletonMap("g", 0), got[0].learned.get("w"));
     }

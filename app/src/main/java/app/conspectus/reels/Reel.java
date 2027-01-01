@@ -17,6 +17,8 @@ public final class Reel {
     public String group = Groups.UNSORTED;
     public String tags = "";   // separated by spaces, without #
     public String note = "";   // the caption, or what the user wrote
+    /** What the user's AI says the reel is about, only once the user asked for it. */
+    public String summary = "";
     public String coverText = ""; // words found on the cover
     /** The clues disagree or look like spam, so the user should have a look. */
     public boolean check;
