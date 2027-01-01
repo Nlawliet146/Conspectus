@@ -15,6 +15,7 @@ You can change any of it later. Tap a reel in the list to open it again. You can
   Without a connected AI, the picture is not uploaded anywhere.
 - **Compare.** If both agree, the reel is filed. If they disagree, it follows the cover's words and is marked **Check**.
   If nothing helps, it waits in **To sort**. It is never put in a random group.
+- **Groups.** There are none at first. The app makes one when a reel needs it. See [the decision](docs/decisions/0005-groups-made-by-the-app.md).
 - **Your own AI, if you want.** Connect a Google Gemini key and Gemini decides instead, from the caption and cover together.
   See [the decision](docs/decisions/0003-the-users-own-ai.md).
 - Without a key, sorting uses word lists on the phone (`sorting/Groups.java`), with no account.

@@ -4,20 +4,23 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The built-in groups and the words that point to them. Add words here to improve sorting. */
+/**
+ * The topics the phone can recognise by itself, and the words that point to them. None of them is a group until a reel lands in it.
+ * Add words here to improve sorting.
+ */
 public final class Groups {
     /** Where a reel waits when nothing says what it is about. */
     public static final String UNSORTED = "To sort";
 
     /** Too broad to help in a name or a tag when the group already says it. */
-    static final Set<String> GENERIC = set("travel traveling travelling traveller traveler food foodie fitness fashion style tech money music motivation motivational funny app apps learn learning home eat eating");
+    static final Set<String> GENERIC = set("travel traveling travelling traveller traveler food foodie fitness fashion style tech money music motivation motivational funny meme memes app apps learn learning home eat eating");
 
-    static final Map<String, String> EMOJI = new LinkedHashMap<String, String>();
+    private static final List<String> TOPICS = new ArrayList<String>();
     static final Map<String, String> WORD_GROUP = new HashMap<String, String>();
     static final Set<String> PLACES = new HashSet<String>();
     static final Set<String> TRIP_WORDS = set("trip travel tour trek trekking hike itinerary guide hotel hotels stay stays resort hostel homestay camping roadtrip vacation holiday honeymoon flight visa places backpacking beach waterfall");
@@ -28,18 +31,25 @@ public final class Groups {
         + " ka ki ke ko se mein hai hain aur ek ye yeh wo woh kaise kya tha thi");
 
     static {
-        group("Travel", "\u2708\uFE0F", "trip travel traveling travelling traveller traveler tour tourist trek trekking hike hiking itinerary hotel hotels stay resort hostel homestay camping camp roadtrip vacation holiday holidays honeymoon flight flights airport visa passport backpacking beach beaches waterfall mountain mountains pahad snowfall island sightseeing ghumne yatra train temple fort safari tunnel traffic roads bridge");
-        group("Food", "\uD83C\uDF5C", "food foodie recipe recipes cook cooking bake baking cafe restaurant restaurants dhaba biryani paneer pizza burger momos momo dosa chaat maggi cake dessert breakfast lunch dinner snack snacks chicken curry noodles pasta chai tea coffee thali khana eat eating spicy sweet mithai kitchen airfryer dish chutney sandwich salad smoothie");
-        group("Fitness", "\uD83D\uDCAA", "fitness gym workout workouts exercise exercises abs cardio yoga pushup pushups pullups squat squats deadlift muscle protein weightloss fat diet running run marathon stretching stretch kasrat bulking cutting biceps chest posture pilates calories");
-        group("Style", "\uD83D\uDC57", "fashion style outfit outfits dress saree lehenga kurta shirt sneakers shoes jeans makeup skincare skin hair hairstyle haircut beard mehndi nails lipstick serum sunscreen perfume jewellery jewelry grooming thrift");
-        group("Tech", "\uD83D\uDCBB", "tech ai chatgpt claude gemini coding code programming python java javascript android iphone app apps website websites laptop phone gadget gadgets software developer excel shortcut shortcuts prompt prompts robot gaming pc camera");
-        group("Money", "\uD83D\uDCB0", "money finance invest investing investment stock stocks sip mutual fund funds trading crypto bitcoin tax saving savings salary budget loan credit business startup income sidehustle freelancing realestate paisa insurance");
-        group("Learning", "\uD83D\uDCDA", "learn learning study studying exam exams upsc jee neet english vocabulary grammar history science math maths book books course courses facts fact career interview resume college university lecture tutorial psychology language");
-        group("Home", "\uD83C\uDFE0", "home house decor interior room bedroom diy furniture garden gardening plants plant cleaning organize organizing storage craft crafts balcony lamp paint");
-        group("Music", "\uD83C\uDFB5", "music song songs singing singer guitar piano dance dancing choreography cover lyrics concert rap beat gaana bhajan dj");
-        group("Funny", "\uD83D\uDE02", "funny comedy meme memes joke jokes prank standup hilarious lol roast mazak cat cats dog dogs");
-        group("Motivation", "\uD83D\uDD25", "motivation motivational inspire inspiring inspiration mindset success discipline habits habit quotes quote goals productivity meditation mindfulness");
-        EMOJI.put(UNSORTED, "\uD83D\uDCCC");
+        topic("Meme", "meme memes dankmemes memepage dank shitpost");
+        topic("Anime", "anime manga otaku naruto boruto luffy onepiece zoro goku dragonball demonslayer tanjiro jujutsu jujutsukaisen gojo sasuke itachi attackontitan deathnote ghibli cosplay animeedit crunchyroll cartoon cartoons animation doraemon shinchan pokemon pikachu saitama onepunchman garou baki jojo chainsawman denji アニメ 漫画");
+        topic("Movies", "movie movies film films cinema bollywood hollywood tollywood netflix webseries trailer actor actress marvel mcu avengers dceu starwars harrypotter");
+        topic("Gaming", "gaming gamer gamers gameplay bgmi pubg freefire minecraft valorant gta playstation ps5 xbox fortnite esports");
+        topic("Cars", "car cars bike bikes supercar supercars motorcycle motorbike superbike bmw audi mercedes porsche ferrari lamborghini thar mustang jdm");
+        topic("Sports", "cricket football kohli dhoni messi ronaldo ipl fifa worldcup basketball badminton tennis kabaddi boxing ufc wwe olympics");
+        topic("Pets", "cat cats dog dogs puppy puppies kitten kittens pet pets doggo");
+        topic("Art", "art artist drawing sketch painting calligraphy illustration tattoo");
+        topic("Travel", "trip travel traveling travelling traveller traveler tour tourist trek trekking hike hiking itinerary hotel hotels stay resort hostel homestay camping camp roadtrip vacation holiday holidays honeymoon flight flights airport visa passport backpacking beach beaches waterfall mountain mountains pahad snowfall island sightseeing ghumne yatra train temple fort safari tunnel traffic roads bridge");
+        topic("Food", "food foodie recipe recipes cook cooking bake baking cafe restaurant restaurants dhaba biryani paneer pizza burger momos momo dosa chaat maggi cake dessert breakfast lunch dinner snack snacks chicken curry noodles pasta chai tea coffee thali khana eat eating spicy sweet mithai kitchen airfryer dish chutney sandwich salad smoothie");
+        topic("Fitness", "fitness gym workout workouts exercise exercises abs cardio yoga pushup pushups pullups squat squats deadlift muscle protein weightloss fat diet running run marathon stretching stretch kasrat bulking cutting biceps chest posture pilates calories");
+        topic("Style", "fashion style outfit outfits dress saree lehenga kurta shirt sneakers shoes jeans makeup skincare skin hair hairstyle haircut beard mehndi nails lipstick serum sunscreen perfume jewellery jewelry grooming thrift");
+        topic("Tech", "tech ai chatgpt claude gemini coding code programming python java javascript android iphone app apps website websites laptop phone gadget gadgets software developer excel shortcut shortcuts prompt prompts robot pc camera");
+        topic("Money", "money finance invest investing investment stock stocks sip mutual fund funds trading crypto bitcoin tax saving savings salary budget loan credit business startup income sidehustle freelancing realestate paisa insurance");
+        topic("Learning", "learn learning study studying exam exams upsc jee neet english vocabulary grammar history science math maths book books course courses facts fact career interview resume college university lecture tutorial psychology language");
+        topic("Home", "house decor interior room bedroom diy furniture garden gardening plants plant cleaning organize organizing storage craft crafts balcony lamp paint");
+        topic("Music", "music song songs singing singer guitar piano dance dancing choreography cover lyrics concert rap beat gaana bhajan dj");
+        topic("Funny", "funny comedy joke jokes prank standup hilarious lol roast mazak");
+        topic("Motivation", "motivation motivational inspire inspiring inspiration mindset success discipline habits habit quotes quote goals productivity meditation mindfulness");
 
         for (String p : ("atal,rohtang,sissu,keylong,jibhi,tirthan,triund,kufri,chail,kasauli,narkanda,chitkul,kinnaur,lansdowne,chopta,tungnath,mukteshwar,almora,kausani,zanskar,pangong,nubra,sonmarg,gangotri,yamunotri,dwarka,somnath,khajuraho,tirupati,rameswaram,kanyakumari,vagamon,thekkady,ziro,"
             + "shimla,manali,goa,kashmir,srinagar,gulmarg,pahalgam,leh,ladakh,spiti,kasol,dharamshala,mcleodganj,dalhousie,kullu,himachal,uttarakhand,rishikesh,haridwar,mussoorie,nainital,dehradun,auli,kedarnath,badrinath,jaipur,udaipur,jaisalmer,jodhpur,pushkar,rajasthan,agra,varanasi,lucknow,ayodhya,delhi,gurgaon,noida,mumbai,pune,lonavala,mahabaleshwar,alibaug,bangalore,bengaluru,mysore,mysuru,coorg,hampi,gokarna,chikmagalur,ooty,kodaikanal,chennai,pondicherry,puducherry,hyderabad,kerala,munnar,alleppey,wayanad,kochi,varkala,kolkata,darjeeling,sikkim,gangtok,meghalaya,shillong,cherrapunji,assam,guwahati,kaziranga,tawang,arunachal,nagaland,andaman,lakshadweep,gujarat,ahmedabad,kutch,amritsar,chandigarh,indore,bhopal,odisha,puri,"
@@ -58,6 +68,8 @@ public final class Groups {
         things("Tech", "Computer,Mobile phone,Web page,Television");
         things("Learning", "Whiteboard,Blackboard,School,Class");
         things("Home", "Couch,Cabinetry,Bedroom,Curtain,Pillow,Shelf,Flowerpot,Lampshade,Countertop,Bathroom,Loveseat");
+        things("Pets", "Cat,Dog,Pet");
+        things("Cars", "Car,Vehicle,Motorcycle,Bumper,Tire,Wheel");
         things("Music", "Musical instrument,Piano,Concert,Singer,Dance,Musician,Deejay,Song,Musical");
     }
 
@@ -78,15 +90,15 @@ public final class Groups {
 
     private Groups() {}
 
-    public static List<String> builtIn() { return new ArrayList<String>(EMOJI.keySet()); }
-
-    public static String emoji(String group) {
-        String e = EMOJI.get(group);
-        return e != null ? e : "\uD83D\uDCC1";
+    /** The topic a group's name stands for, e.g. Style for "Fashion", or null. */
+    static String topicNamed(String group) {
+        for (String t : TOPICS) if (GroupNames.same(t, group)) return t;
+        String word = group.toLowerCase(Locale.ROOT);
+        return GENERIC.contains(word) ? WORD_GROUP.get(word) : null;
     }
 
-    private static void group(String name, String emoji, String words) {
-        EMOJI.put(name, emoji);
+    private static void topic(String name, String words) {
+        TOPICS.add(name);
         for (String w : words.split(" ")) if (!WORD_GROUP.containsKey(w)) WORD_GROUP.put(w, name);
     }
     private static Set<String> set(String s) { return new HashSet<String>(Arrays.asList(s.split(" "))); }

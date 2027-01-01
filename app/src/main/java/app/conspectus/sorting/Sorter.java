@@ -1,6 +1,7 @@
 package app.conspectus.sorting;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,7 +16,7 @@ import java.util.regex.Pattern;
 /** Picks a group and a short name from a few words, on the phone, with word lists. */
 public final class Sorter {
     private static final int MAX_NAME_WORDS = 5, MAX_TAGS = 6, CAPTION_WORDS = 12, CAPTION_NAME_WORDS = 4;
-    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, LEARNED_SCORE = 4, RELEARNED_SCORE = 2, MAX_LEARNED_VOTES = 3;
+    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, OWN_NAME_SCORE = 4, LEARNED_SCORE = 4, RELEARNED_SCORE = 2, MAX_LEARNED_VOTES = 3;
     /** People mark where a reel was filmed with this emoji. */
     private static final String PIN = "\uD83D\uDCCD";
     private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
@@ -28,23 +29,29 @@ public final class Sorter {
     }
 
     /** @param learned word -> (group -> times the user filed that word there) */
-    public static Guess guess(String text, Map<String, Map<String, Integer>> learned) {
+    public static Guess guess(String text, Map<String, Map<String, Integer>> learned, GroupNames groups) {
         List<String> words = words(text);
         Map<String, Integer> score = new HashMap<String, Integer>();
         boolean place = false;
         // Hashtags are often stuffed with popular words, so what the caption says counts for more.
         Set<String> spoken = new HashSet<String>(words(text == null ? "" : HASHTAG.matcher(text).replaceAll(" ")));
         for (String w : new HashSet<String>(words)) {
-            boolean said = spoken.contains(w);
-            if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", said ? PLACE_SCORE : HASHTAG_SCORE); }
+            boolean heard = spoken.contains(w);
+            if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", heard ? PLACE_SCORE : HASHTAG_SCORE); }
             String g = Groups.WORD_GROUP.get(w);
-            if (g != null) add(score, g, said ? GROUP_WORD_SCORE : HASHTAG_SCORE);
+            if (g != null) add(score, g, heard ? GROUP_WORD_SCORE : HASHTAG_SCORE);
             // One moved reel must not turn every "dance" reel into travel, so known words take two corrections.
             Map<String, Integer> votes = learned == null ? null : learned.get(w);
             if (votes != null) for (Map.Entry<String, Integer> v : votes.entrySet())
-                add(score, v.getKey(), (g == null ? LEARNED_SCORE : RELEARNED_SCORE) * Math.min(MAX_LEARNED_VOTES, v.getValue()));
+                add(score, known(v.getKey(), groups), (g == null ? LEARNED_SCORE : RELEARNED_SCORE) * Math.min(MAX_LEARNED_VOTES, v.getValue()));
         }
         if (place && text.contains(PIN)) add(score, "Travel", PLACE_SCORE);
+        // A group the phone has no word list for is still found when its name is mentioned.
+        Set<String> all = keys(words), said = keys(spoken);
+        for (String g : groups.own()) {
+            Set<String> name = keys(words(g));
+            if (!name.isEmpty() && all.containsAll(name)) add(score, g, said.containsAll(name) ? OWN_NAME_SCORE : HASHTAG_SCORE);
+        }
         String best = Groups.UNSORTED;
         int top = 0;
         // Sorted so that a tie always gives the same answer.
@@ -55,7 +62,16 @@ public final class Sorter {
         // A caption is long and chatty, so name it by its key words, not by how it starts.
         boolean caption = words.size() > CAPTION_WORDS && signals.size() >= 2;
         String name = caption ? title(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size()))) : name(words, best, place);
-        return new Guess(best, name, tags(text, signals));
+        return new Guess(best.equals(Groups.UNSORTED) ? best : groups.ofTopic(best), name, tags(text, signals));
+    }
+
+    /** Words learned for "Fashion" count together with the phone's own words for Style. */
+    private static String known(String group, GroupNames groups) { String topic = groups.topicOf(group); return topic != null ? topic : group; }
+
+    private static Set<String> keys(Collection<String> words) {
+        Set<String> out = new HashSet<String>();
+        for (String w : words) out.add(GroupNames.key(w));
+        return out;
     }
 
     /** Places first, then words that belong to the group, in the order they appear. */
@@ -132,6 +148,7 @@ public final class Sorter {
         if (text == null) return out;
         String clean = text.replaceAll("https?://\\S+", " ").replaceAll("@[\\w.]+", " ").toLowerCase(Locale.ROOT)
             .replaceAll("(?<=\\p{L})['\u2019](?=\\p{L})", "")
+            .replace("アニメ", " アニメ ").replace("漫画", " 漫画 ") // Japanese has no spaces
             .replaceAll("\\bsri lanka\\b", "srilanka").replaceAll("\\broad trip\\b", "roadtrip");
         for (String w : clean.split("[^\\p{L}\\p{M}\\p{N}]+")) {
             if (w.isEmpty()) continue;

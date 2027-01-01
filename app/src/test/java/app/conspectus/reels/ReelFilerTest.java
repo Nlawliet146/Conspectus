@@ -4,6 +4,7 @@ import static app.conspectus.reels.ReelFiler.Outcome.*;
 import static org.junit.Assert.*;
 
 import app.conspectus.ai.Analysis;
+import app.conspectus.sorting.GroupNames;
 import java.util.*;
 import org.junit.Test;
 
@@ -82,6 +83,17 @@ public class ReelFilerTest {
         filer.saveEdited(vague, false, false);
         assertFalse(vague.askAiLater);
     }
+    @Test public void groupsAppearOnlyWhenAReelIsDone() {
+        Reel r = filer.share(null, LINK, "x").reel;
+        filer.captionRead(r.id, "Snow in Shimla", true);
+        assertEquals("To sort", r.group); // the AI may still say something else
+        filer.analysed(r.id, new Analysis("meme", "Snow Fail", "", "", false), null);
+        assertEquals("Meme", r.group);
+        Reel next = filer.share(null, "https://www.instagram.com/reel/other_1/", "x").reel;
+        filer.captionRead(next.id, "hi", true);
+        filer.analysed(next.id, new Analysis("Funny memes", "Other Fail", "", "", false), null);
+        assertEquals("Meme", next.group);
+    }
     @Test public void theUsersAiDecidesWhenItAnswers() {
         Reel r = filer.share(null, LINK, "x").reel;
         filer.captionRead(r.id, "Japan makes electricity from footsteps", true);
@@ -93,6 +105,11 @@ public class ReelFilerTest {
 
     private static final class Memory implements ReelRepository {
         final Map<Long, Reel> rows = new LinkedHashMap<>();
+        @Override public GroupNames groupNames() {
+            Set<String> all = new LinkedHashSet<>();
+            for (Reel r : rows.values()) all.add(r.group);
+            return new GroupNames(new ArrayList<>(all), new HashMap<>());
+        }
         @Override public Reel byId(long id) { return rows.get(id); }
         @Override public Reel byUrl(String url) { for (Reel r : rows.values()) if (r.url.equals(url)) return r; return null; }
         @Override public List<Reel> waiting() { return new ArrayList<>(); }

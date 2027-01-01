@@ -2,6 +2,7 @@ package app.conspectus.reels;
 
 import app.conspectus.ai.Analysis;
 import app.conspectus.instagram.ReelLink;
+import app.conspectus.sorting.GroupNames;
 import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Judge;
 import app.conspectus.sorting.Sorter;
@@ -34,7 +35,7 @@ public final class ReelFiler {
         r.url = url;
         r.name = fallbackName;
         r.note = shorten(ReelLink.textWithoutLinks((subject == null ? "" : subject + " ") + text));
-        if (!r.note.isEmpty()) judge(r, Collections.<String>emptyList());
+        if (!r.note.isEmpty()) judgeForNow(r);
         r.wantCaption();
         reels.save(r);
         return new Shared(Outcome.SAVED, r);
@@ -47,7 +48,7 @@ public final class ReelFiler {
     public void captionRead(long id, String caption, boolean more) {
         Reel r = waiting(id);
         if (r == null) return;
-        if (!caption.isEmpty()) { r.note = shorten(caption); judge(r, Collections.<String>emptyList()); }
+        if (!caption.isEmpty()) { r.note = shorten(caption); if (more) judgeForNow(r); else judge(r, Collections.<String>emptyList()); }
         if (!more) r.noCaptionNeeded();
         reels.saveIfWaiting(r);
     }
@@ -78,7 +79,7 @@ public final class ReelFiler {
         if (r == null) return false;
         r.coverText = shorten(a.coverText);
         r.picture = picture;
-        r.group = a.group;
+        r.group = reels.groupNames().fit(a.group);
         r.tags = a.tags;
         r.check = a.unsure;
         if (!a.title.isEmpty()) r.name = a.title;
@@ -91,6 +92,7 @@ public final class ReelFiler {
         Reel r = waiting(id);
         if (r == null) return;
         r.lookupFailed();
+        if (!r.waiting() && !r.note.isEmpty()) judge(r, Collections.<String>emptyList()); // the caption has to do
         reels.saveIfWaiting(r);
     }
 
@@ -100,11 +102,18 @@ public final class ReelFiler {
     }
 
     private void judge(Reel r, List<String> things) {
-        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned());
+        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned(), reels.groupNames());
         r.group = v.group;
         r.tags = v.tags;
         r.check = v.check;
         if (!v.name.isEmpty()) r.name = v.name;
+    }
+
+    /** More clues are still to come, so this must not make a new group yet. */
+    private void judgeForNow(Reel r) {
+        GroupNames now = reels.groupNames();
+        judge(r, Collections.<String>emptyList());
+        if (!now.exists(r.group)) r.group = Groups.UNSORTED;
     }
 
     private static String shorten(String s) { return s.length() > MAX_NOTE ? s.substring(0, MAX_NOTE) : s; }

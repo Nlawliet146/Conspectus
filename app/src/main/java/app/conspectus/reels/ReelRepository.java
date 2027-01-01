@@ -1,11 +1,14 @@
 package app.conspectus.reels;
 
+import app.conspectus.sorting.GroupNames;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** What the filing rules need from storage, so they can be tested without a phone. */
 public interface ReelRepository {
+    /** Every group there is now. */
+    GroupNames groupNames();
     Reel byId(long id);
     Reel byUrl(String url);
     /** Reels whose caption still has to be read, oldest first. */
