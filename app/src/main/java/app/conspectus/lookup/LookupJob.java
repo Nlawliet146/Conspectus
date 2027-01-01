@@ -132,8 +132,7 @@ public final class LookupJob extends JobService {
         if (!more) return;
         tellScreen();
 
-        Bitmap cover = null;
-        if (!clues.coverUrl.isEmpty()) try (InputStream in = Http.open(clues.coverUrl)) { cover = in == null ? null : Pictures.decode(in); }
+        Bitmap cover = coverOf(r, clues);
         String picture = null;
         if (cover != null) {
             picture = UUID.randomUUID() + ".jpg";
@@ -147,6 +146,18 @@ public final class LookupJob extends JobService {
             used = filer.coverRead(r.id, seen.text, seen.things, picture, settings.out());
         }
         store.deleteFiles(null, used ? r.picture : picture); // the one that is not in use
+    }
+
+    /** @return null when there is no cover, or it could not be read on the last try: the caption alone is better than nothing */
+    private static Bitmap coverOf(Reel r, ReelClues clues) throws IOException {
+        if (clues.coverUrl.isEmpty()) return null;
+        try (InputStream in = Http.open(clues.coverUrl)) {
+            return in == null ? null : Pictures.decode(in);
+        } catch (IOException e) {
+            if (!r.lastTry() || clues.caption.isEmpty()) throw e;
+            Log.w(TAG, "Going on without the cover: " + e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     /**
