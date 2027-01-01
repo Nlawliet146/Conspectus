@@ -246,4 +246,26 @@ public class HomeScreenTest {
         List<String> coloured = Arrays.asList(RuntimeEnvironment.getApplication().getResources().getStringArray(R.array.group_names));
         assertEquals(Groups.UNSORTED, coloured.get(coloured.size() - 1));
     }
+
+    @Test public void aRefusedKeyIsSaidOnTheHomeScreen() {
+        ai().edit().putString("key", "x").commit();
+        assertEquals(View.GONE, home().findViewById(R.id.notice).getVisibility());
+        new AiSettings(RuntimeEnvironment.getApplication()).failed(AnalystException.Reason.KEY_REFUSED);
+        MainActivity a = home();
+        assertEquals(a.getString(R.string.notice_key), text(a.getWindow().getDecorView(), R.id.notice));
+        assertEquals(View.VISIBLE, a.findViewById(R.id.notice).getVisibility());
+        a.findViewById(R.id.notice).performClick();
+        assertEquals(new ComponentName(a, AiSettingsActivity.class), shadowOf(a).getNextStartedActivity().getComponent());
+        ai().edit().clear().commit();
+    }
+
+    @Test public void onceTheKeyWorksTheFirstVisitOnlyOffersToGoOn() {
+        ai().edit().putString("key", "x").commit();
+        Activity a = Robolectric.buildActivity(AiSettingsActivity.class, AiSettingsActivity.firstVisit(RuntimeEnvironment.getApplication())).setup().get();
+        assertEquals(View.VISIBLE, a.findViewById(R.id.done).getVisibility());
+        for (int gone : new int[]{R.id.make, R.id.key, R.id.connect, R.id.skip}) assertEquals(View.GONE, a.findViewById(gone).getVisibility());
+        a.findViewById(R.id.done).performClick();
+        assertTrue(a.isFinishing());
+        ai().edit().clear().commit();
+    }
 }

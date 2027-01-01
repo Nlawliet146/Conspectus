@@ -40,7 +40,8 @@ public final class SettingsActivity extends Activity {
         long last = Backup.lastSavedAt(this);
         TextView backupState = findViewById(R.id.backupState);
         findViewById(R.id.deleteBackup).setVisibility(Backup.on(this) ? View.VISIBLE : View.GONE);
-        if (last == 0) backupState.setText(R.string.backup_never);
+        findViewById(R.id.backupOnPhone).setVisibility(Backup.onlyOnPhone(this) ? View.VISIBLE : View.GONE);
+        if (last == 0) backupState.setText(Backup.restoredOnly(this) ? R.string.backup_restored : R.string.backup_never);
         else backupState.setText(getString(Backup.failed(this) ? R.string.backup_stopped : R.string.backup_last,
             DateUtils.formatDateTime(this, last, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME)));
     }

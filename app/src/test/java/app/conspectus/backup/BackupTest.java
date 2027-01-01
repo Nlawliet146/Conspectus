@@ -155,4 +155,32 @@ public class BackupTest {
         try { Backup.restore(app, Uri.fromFile(file)); fail("accepted"); } catch (IOException expected) { }
         assertEquals(2, store.find(null, "").size());
     }
+
+    @Test public void oneFailureIsNotYetAStoppedBackup() throws IOException {
+        add("another");
+        assertTrue(file.delete() && file.mkdir()); // a place that cannot be written
+        assertFalse(Backup.update(app));
+        assertFalse(Backup.stopped(app));
+        while (!Backup.update(app)) { }
+        assertTrue(Backup.stopped(app));
+    }
+
+    @Test public void restoringOnANewPhoneDoesNotTurnBackupOn() throws IOException {
+        app.getSharedPreferences("backup", 0).edit().clear().commit();
+        assertFalse(Backup.restoredOnly(app));
+        Backup.restore(app, Uri.fromFile(file));
+        assertTrue(Backup.restoredOnly(app));
+        Backup.save(app, Uri.fromFile(file));
+        assertFalse(Backup.restoredOnly(app));
+    }
+
+    @Test public void aFileInDownloadsIsOnlyOnThePhoneAndOneInDriveIsNot() {
+        assertTrue(onlyOnPhone("content://com.android.providers.downloads.documents/document/1"));
+        assertTrue(onlyOnPhone("content://com.android.externalstorage.documents/document/primary%3Abackup.zip"));
+        assertFalse(onlyOnPhone("content://com.google.android.apps.docs.storage/document/1"));
+    }
+    private boolean onlyOnPhone(String uri) {
+        app.getSharedPreferences("backup", 0).edit().putString("file", uri).commit();
+        return Backup.onlyOnPhone(app);
+    }
 }

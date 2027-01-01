@@ -15,5 +15,6 @@
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/step_3" android:textSize="14sp" android:textColor="@color/ink"/>
     </LinearLayout>
     <TextView android:id="@+id/instagram" style="@style/Tall.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="10dp" android:text="@string/open_instagram"/>
-    <TextView android:id="@+id/restore" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="4dp" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="@string/restore_reels"/>
+    <TextView android:id="@+id/practise" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="4dp" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="@string/practise"/>
+    <TextView android:id="@+id/restore" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="@string/restore_reels"/>
 </LinearLayout>

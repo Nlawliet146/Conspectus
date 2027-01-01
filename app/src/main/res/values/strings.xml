@@ -61,6 +61,9 @@
     <string name="save_link">Save</string>
     <string name="just_saved">Just saved</string>
     <string name="found">Found</string>
+    <string name="discard_ask">Discard your changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="delete_reel">Delete reel</string>
     <string name="all_groups">All groups</string>
     <string name="search_groups">Search groups</string>
@@ -100,10 +103,15 @@
     <string name="step_1">Open a reel you like in Instagram.</string>
     <string name="step_2">Tap the share arrow, then Share to…</string>
     <string name="step_3">Choose Conspectus. That is all.</string>
+    <string name="practise">Practise it first</string>
     <string name="open_instagram">Open Instagram</string>
     <string name="backup">Backup</string>
     <string name="backup_about">Shared videos and your Gemini key are not included.</string>
-    <string name="backup_never">Not backed up yet. Choose where to keep the file, such as Google Drive.</string>
+    <string name="backup_never">Not backed up yet. On the next page, tap ☰ and pick Google Drive, so that the backup is safe if you lose this phone.</string>
+    <string name="backup_restored">Your reels are restored, but backup is not on yet on this phone. Tap Back up now to turn it on. On the next page, tap ☰ and pick Google Drive.</string>
+    <string name="backup_on_phone">The file is only on this phone, so it is lost if the phone is. To keep it in Google Drive, tap Delete backup, then Back up now.</string>
+    <string name="notice_backup">Your backup has stopped. Tap to fix it.</string>
+    <string name="notice_key">Google refused your Gemini key. Tap to fix it.</string>
     <string name="backup_last">Last backup: %1$s</string>
     <string name="backup_stopped">Last backup: %1$s. It can no longer be updated by itself, so please back up again.</string>
     <string name="back_up">Back up now</string>
