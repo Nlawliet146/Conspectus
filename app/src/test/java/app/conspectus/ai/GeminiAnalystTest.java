@@ -44,9 +44,10 @@ public class GeminiAnalystTest {
         new Random(1).nextBytes(video);
         server.enqueue(new MockResponse().setBody(answer("{\"cover_text\":\"\",\"title\":\"x\",\"group\":\"Travel\",\"tags\":[],\"confidence\":1}")));
         new GeminiAnalyst("http://" + server.getHostName() + ":" + server.getPort(), "k3y", "To sort")
-            .analyse(new Evidence("a caption with @@video@@ in it", null, video, Arrays.asList("Travel"), Collections.emptyList()));
+            .analyse(new Evidence("a caption with @@video@@ in it", new byte[]{1, 2, 3}, video, Arrays.asList("Travel"), Collections.emptyList()));
         JSONObject sent = new JSONObject(server.takeRequest().getBody().readUtf8());
         org.json.JSONArray parts = sent.getJSONArray("contents").getJSONObject(0).getJSONArray("parts");
+        assertEquals("the video replaces the cover", 2, parts.length());
         assertTrue(parts.getJSONObject(0).getString("text").contains("with @@video@@ in"));
         assertArrayEquals(video, Base64.getDecoder().decode(parts.getJSONObject(1).getJSONObject("inlineData").getString("data")));
         assertEquals("MEDIA_RESOLUTION_LOW", sent.getJSONObject("generationConfig").getString("mediaResolution"));

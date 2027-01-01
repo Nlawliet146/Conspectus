@@ -41,7 +41,7 @@
     <string name="check">Check</string>
     <string name="ai_title">Connect your AI</string>
     <string name="ai_body">Gemini, Google’s AI, sorts and names reels more accurately than this phone can alone. A key is free with a Google account.</string>
-    <string name="ai_privacy">With a key, each new reel’s caption and cover are sent to Google, and its video too when Gemini is unsure. On the free plan, Google may use them to improve its products.</string>
+    <string name="ai_privacy">With a key, each new reel’s caption and cover are sent to Google, and its video too when Instagram offers it. A video is usually 1 to 3 MB. On the free plan, Google may use them to improve its products.</string>
     <string name="welcome_title">Connect Gemini</string>
     <string name="skip">Skip for now</string>
     <string name="done">Done</string>
