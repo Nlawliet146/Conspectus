@@ -62,8 +62,8 @@ the app remembers it for similar reels.
 
 You need Android 12 or newer. Conspectus is not on Google Play, so you install it from an APK file.
 
-1. **Get the file.** Ask the owner of this repository for the newest `Conspectus-<version>.apk`, or [build it yourself](#build).
-   Save it on your phone.
+1. **Download the app.** On your phone, open [Releases](https://github.com/Nlawliet146/Conspectus/releases) and tap the newest
+   `Conspectus-<version>.apk` under **Assets**. While this repository is private, sign in to GitHub with an account that has access.
 2. **Open it** from your Downloads or Files app.
 3. **Allow the install.** If Android asks, turn on **Allow from this source** for the app you opened it with, then go back.
    You can turn it off again afterwards.
