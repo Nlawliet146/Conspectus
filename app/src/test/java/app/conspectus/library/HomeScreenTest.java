@@ -160,13 +160,15 @@ public class HomeScreenTest {
         assertSame("updated, not rebuilt", first, ((ViewGroup) screen.get().findViewById(R.id.mosaic)).getChildAt(0));
     }
 
+    @Test @Config(qualifiers = "w640dp-h360dp-land") public void aSearchSurvivesTurningAShortPhone() { aSearchSurvivesTurningThePhone(); }
     @Test public void aSearchSurvivesTurningThePhone() {
         save("Travel", "Shimla"); save("Food", "Momos");
         ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
         ((EditText) screen.get().findViewById(R.id.search)).setText("shim");
         screen.recreate();
         settle();
-        assertEquals(1, ((ListView) screen.get().findViewById(R.id.list)).getAdapter().getCount());
+        ListView list = screen.get().findViewById(R.id.list);
+        assertEquals(1, list.getAdapter().getCount() - list.getHeaderViewsCount());
     }
 
     @Test @Config(qualifiers = "w640dp-h360dp-land") public void shortScreenScrollsAsAWhole() {

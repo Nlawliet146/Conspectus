@@ -31,6 +31,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     /** Shorter screens than this one scroll as a whole. Larger text needs a taller screen. */
     private static final int PINNED_FROM_DP = 740;
+    private static final String LINK = "link", SEARCH = "search";
     private final ReelCards cards = new ReelCards(this, false);
     private final BackupActions backup = new BackupActions(this, this::refresh);
     private SqliteReels store;
@@ -77,7 +78,14 @@ public final class MainActivity extends Activity {
         search.addTextChangedListener(new TextChange(this::refresh));
         top.findViewById(R.id.instagram).setOnClickListener(v -> Instagram.open(this, Instagram.HOME));
         top.findViewById(R.id.restore).setOnClickListener(v -> backup.pickWhatToRestore());
+        if (state != null) { link.setText(state.getString(LINK)); search.setText(state.getString(SEARCH)); }
         if (state == null && new AiSettings(this).introDue()) startActivity(new Intent(this, WelcomeActivity.class));
+    }
+
+    /** Android forgets what was typed in a list, and on short screens both boxes are in one. */
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(LINK, link.getText().toString()); out.putString(SEARCH, search.getText().toString());
     }
 
     /** Shown at every start until it is settled, because automatic backups wait for it. */
