@@ -36,7 +36,8 @@ public final class GeminiAnalyst implements Analyst {
         + "Use \"%s\" only when nothing shows what the reel is about. Never guess at random.\n"
         + "tags: 3 to 6 single lower-case words, most useful first.\n"
         + "cover_text: the words written on the picture, or an empty string.\n"
-        + "confidence: 0 to 1, how sure you are that group and title are right.";
+        + "confidence: 0 to 1, how sure you are that group and title describe what happens in the video. At most 0.4 when you have no video and the caption and "
+        + "the cover are about different things, or neither shows what the reel is about.";
 
     private final String server, key, unsorted;
 
