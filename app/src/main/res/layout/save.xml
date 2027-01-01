@@ -7,6 +7,13 @@
                 android:textSize="14sp" android:textColor="@color/muted" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
             <TextView style="@style/Tall.Label" android:layout_marginTop="10dp" android:text="@string/name_label" android:labelFor="@+id/name"/>
             <EditText android:id="@+id/name" android:maxLength="200" style="@style/Field" android:hint="@string/name_hint" android:inputType="textCapWords" android:singleLine="true"/>
+            <LinearLayout android:id="@+id/summarySection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView android:id="@+id/summaryLabel" style="@style/Tall.Label" android:text="@string/summary_label"/>
+                <TextView android:id="@+id/summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:lineSpacingMultiplier="1.25" android:textColor="@color/ink" android:textIsSelectable="true" android:accessibilityLiveRegion="polite"/>
+                <TextView android:id="@+id/summarize" style="@style/Tall" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="16dp" android:gravity="center" android:paddingTop="4dp" android:paddingBottom="4dp"
+                    android:background="@drawable/field" android:text="@string/summarize" android:textSize="15sp" android:textColor="@color/accent"/>
+                <TextView android:id="@+id/summaryProblem" style="@style/Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+            </LinearLayout>
             <TextView style="@style/Tall.Label" android:text="@string/group_label"/>
             <app.conspectus.ui.FlowLayout android:id="@+id/groups" android:layout_width="match_parent" android:layout_height="wrap_content"/>
             <TextView style="@style/Tall.Label" android:text="@string/tags_label" android:labelFor="@+id/tags"/>
