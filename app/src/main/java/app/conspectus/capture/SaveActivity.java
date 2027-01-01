@@ -2,14 +2,12 @@ package app.conspectus.capture;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.WindowManager;
@@ -26,18 +24,19 @@ import app.conspectus.reels.SqliteReels;
 import app.conspectus.sorting.Groups;
 import app.conspectus.sorting.Sorter;
 import app.conspectus.ui.FlowLayout;
+import app.conspectus.ui.GroupColors;
+import app.conspectus.ui.NewGroupDialog;
 import app.conspectus.ui.Ui;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Opens from the share menu, from Add reel, and for editing. */
+/** For editing a reel, and for a reel that was shared as a video. */
 public final class SaveActivity extends Activity {
     public static final String REEL_ID = "id";
     private SqliteReels store;
@@ -52,7 +51,7 @@ public final class SaveActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.save);
-        Ui.fitSystemBars(this);
+        Ui.prepare(this);
         store = SqliteReels.get(this);
         learned = store.learned();
         note = findViewById(R.id.note); name = findViewById(R.id.name); tags = findViewById(R.id.tags); link = findViewById(R.id.link);
@@ -92,7 +91,6 @@ public final class SaveActivity extends Activity {
         tags.addTextChangedListener(new After() { @Override void changed() { tagsTyped = tags.length() > 0; } });
         link.addTextChangedListener(new After() { @Override void changed() { link.setError(null); } });
         save.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { save(); } });
-        findViewById(R.id.cancel).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { finish(); } });
         findViewById(R.id.delete).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { askDelete(); } });
         if (fresh && reel.id == 0) {
             note.requestFocus();
@@ -147,46 +145,36 @@ public final class SaveActivity extends Activity {
     private void showGroups() {
         FlowLayout box = findViewById(R.id.groups);
         box.removeAllViews();
-        Set<String> all = new LinkedHashSet<String>(store.allGroups());
-        all.add(group);
-        for (final String g : all) {
-            TextView t = Ui.chip(this, Groups.emoji(g) + " " + g, g.equals(group));
-            t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pick(g); } });
-            box.addView(t);
+        List<String> all = store.allGroups();
+        if (!all.contains(group)) all.add(group);
+        for (String g : all) {
+            TextView chip = groupChip(g, g.equals(group));
+            chip.setOnClickListener(v -> pick(g));
+            box.addView(chip);
         }
-        TextView add = Ui.chip(this, "+ " + getString(R.string.new_group), false);
-        add.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { askGroup(); } });
+        TextView add = Ui.chip(this, "+ " + getString(R.string.new_group), getColor(R.color.ink), getColor(R.color.surface), getColor(R.color.line));
+        add.setOnClickListener(v -> NewGroupDialog.show(this, this::addGroup));
         box.addView(add);
+    }
+
+    private TextView groupChip(String g, boolean picked) {
+        int fill = picked ? getColor(R.color.accent) : GroupColors.fill(this, g);
+        TextView chip = Ui.chip(this, g, picked ? getColor(R.color.on_accent) : GroupColors.tint(this, g), fill, fill);
+        chip.setSelected(picked);
+        return chip;
     }
 
     private void pick(String g) { group = g; groupPicked = true; showGroups(); }
 
-    private void askGroup() {
-        final EditText e = new EditText(this);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        e.setHint(R.string.new_group);
-        new AlertDialog.Builder(this).setTitle(R.string.new_group).setView(e)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.add, new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { addGroup(e.getText().toString()); }
-            }).show();
-    }
-
-    void addGroup(String typed) {
-        String g = typed.trim().replaceAll("\\s+", " ");
-        if (g.isEmpty()) return;
-        // "travel" and "Travel" are the same group.
-        Set<String> all = new LinkedHashSet<String>(store.allGroups());
-        for (String old : all) if (old.equalsIgnoreCase(g)) { pick(old); return; }
-        pick(g.length() > 30 ? g.substring(0, 30) : g);
+    private void addGroup(String typed) {
+        String g = store.addGroup(typed);
+        if (g != null) pick(g);
     }
 
     private void askDelete() {
         new AlertDialog.Builder(this).setTitle(R.string.delete_ask).setMessage(R.string.delete_body)
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { store.delete(reel); finish(); }
-            }).show();
+            .setPositiveButton(R.string.delete, (d, w) -> { store.delete(reel); finish(); }).show();
     }
 
     private void save() {

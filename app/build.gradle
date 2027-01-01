@@ -29,6 +29,7 @@ android {
         }
         debug { ndk { abiFilters 'x86_64', 'arm64-v8a' } }
     }
+    testOptions { unitTests { includeAndroidResources = true } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
 }
 
@@ -40,4 +41,6 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testImplementation 'org.json:json:20240303'
+    // Runs the screens without a phone.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }

@@ -4,7 +4,7 @@ An Android app that files Instagram reels into groups and gives each one a short
 
 Share a reel from Instagram and tap Conspectus. Nothing to type: the app saves it, reads the caption in the
 background, and fills in the name, group and tags. A reel about going to Shimla becomes **Shimla Trip** in **Travel**.
-You can change any of it later. Tap a reel in the list to open it again.
+You can change any of it later. Tap a reel in the list to open it again. You can also paste a reel link on the home screen.
 
 ## How it works
 
@@ -35,8 +35,8 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 | `settings` | Keeps the AI key, and the screen for it | `ai` |
 | `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover`, `ai`, `settings` |
 | `capture` | Share menu and edit screen | all above |
-| `library` | List, search, opening a reel | all above |
-| `ui` | Small shared screen helpers | nothing else |
+| `library` | Home screen, groups, search, opening a reel | all above |
+| `ui` | Shared look: background, group colours, small screen helpers | nothing else |
 
 Needs Android 8 or newer.
 
@@ -48,3 +48,12 @@ A release build is signed with the key named by `CONSPECTUS_KEYSTORE` and `CONSP
 out of this repository: updates install only when signed with the same key.
 
 The cover is read with Google's ML Kit. ML Kit keeps pictures on the phone, but sends Google usage and performance figures.
+
+## Look
+
+The app follows the phone's dark or light mode. Colours are in `res/values/colors.xml` and `res/values-night/colors.xml`;
+each group's own colour is listed in `res/values/group_colors.xml`.
+
+The home screen's anime, cat and Avengers strips are copyrighted pictures meant for personal use. Replace
+`strip_luffy`, `strip_politecat` and `strip_doomsday` in `res/drawable-nodpi` before publishing the app. The other
+strips are CC BY 2.0, credited in the app under All groups.

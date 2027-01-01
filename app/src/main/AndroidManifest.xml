@@ -43,6 +43,10 @@
         </activity>
         <activity android:name=".settings.AiSettingsActivity" android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".library.GroupsActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".library.GroupActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".library.PlayerActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@style/PlayerTheme" />

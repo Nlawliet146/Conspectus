@@ -1,0 +1,147 @@
+package app.conspectus.library;
+
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Dialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+import app.conspectus.R;
+import app.conspectus.ai.AnalystException;
+import app.conspectus.capture.SaveActivity;
+import app.conspectus.reels.Reel;
+import app.conspectus.reels.SqliteReels;
+import app.conspectus.settings.AiSettings;
+import app.conspectus.sorting.Groups;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w400dp-h900dp")
+public class HomeScreenTest {
+    private static final String LINK = "https://www.instagram.com/reel/";
+    private SqliteReels store;
+    private long clock = 1_800_000_000_000L;
+
+    /** The store outlives a test, as it outlives a screen in the app. */
+    @Before public void emptyTheStore() {
+        store = SqliteReels.get(RuntimeEnvironment.getApplication());
+        for (Reel r : store.find(null, "")) store.delete(r);
+    }
+
+    private Reel save(String group, String name) {
+        Reel r = new Reel();
+        r.url = LINK + "Code" + clock + "/"; r.group = group; r.name = name; r.savedAt = clock++;
+        store.save(r);
+        return r;
+    }
+    private static MainActivity home() { return Robolectric.setupActivity(MainActivity.class); }
+    private static String text(View v, int id) { return ((TextView) v.findViewById(id)).getText().toString(); }
+    private static List<String> tiles(MainActivity a) {
+        ViewGroup mosaic = a.findViewById(R.id.mosaic);
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < mosaic.getChildCount(); i++) out.add(text(mosaic.getChildAt(i), R.id.name) + "|" + text(mosaic.getChildAt(i), R.id.line));
+        return out;
+    }
+    private static View card(MainActivity a, int i) { ListView l = a.findViewById(R.id.list); return l.getAdapter().getView(i, null, l); }
+
+    @Test public void largestGroupComesFirstAndToSortKeepsItsPlace() {
+        save("Food", "Momos");
+        for (int i = 0; i < 3; i++) save("Travel", "Trip " + i);
+        for (int i = 0; i < 2; i++) save("Tech", "Excel " + i);
+        Reel doubtful = save("Food", "Dosa"); doubtful.check = true; store.save(doubtful);
+        save("Home", "Plants"); save("Music", "Guitar");
+        assertEquals(Arrays.asList("Travel|Latest: Trip 2", "To sort|All sorted", "Food|1 to check", "Tech|Excel 1", "Music|Guitar", "...|1 more group"), tiles(home()));
+    }
+
+    @Test public void emptyAppStillShowsToSortAndAllGroups() {
+        MainActivity a = home();
+        assertEquals(Arrays.asList("To sort|All sorted", "...|All groups"), tiles(a));
+        assertEquals(View.VISIBLE, a.findViewById(R.id.empty).getVisibility());
+    }
+
+    @Test public void tappingAReelOpensItAndEditEditsIt() {
+        Reel r = save("Travel", "Shimla");
+        MainActivity a = home();
+        shadowOf(a.getPackageManager()).addActivityIfNotPresent(new ComponentName("com.instagram.android", "x"));
+        card(a, 0).findViewById(R.id.open).performClick();
+        Intent opened = shadowOf(a).getNextStartedActivity();
+        assertEquals(r.url, opened.getDataString());
+        assertEquals("com.instagram.android", opened.getPackage());
+        card(a, 0).findViewById(R.id.edit).performClick();
+        assertEquals(r.id, shadowOf(a).getNextStartedActivity().getLongExtra(SaveActivity.REEL_ID, 0));
+    }
+
+    @Test public void pastedLinkIsSavedOnceAndBadLinkStaysInTheBox() {
+        MainActivity a = home();
+        EditText link = a.findViewById(R.id.link);
+        link.setText("look " + LINK + "DAbc_12-x/?igsh=1");
+        a.findViewById(R.id.saveLink).performClick();
+        assertEquals("", link.getText().toString());
+        assertEquals(1, store.find(null, "").size());
+        assertEquals(a.getString(R.string.looking), text(card(a, 0), R.id.date));
+
+        link.setText(LINK + "DAbc_12-x/");
+        a.findViewById(R.id.saveLink).performClick();
+        assertEquals(1, store.find(null, "").size());
+        assertTrue(text(a.findViewById(R.id.banner), R.id.linkMessage).startsWith("Already in"));
+
+        link.setText("hello");
+        a.findViewById(R.id.saveLink).performClick();
+        assertEquals("hello", link.getText().toString());
+        assertEquals(a.getString(R.string.bad_link), text(a.findViewById(R.id.banner), R.id.linkMessage));
+    }
+
+    @Test public void searchShowsResultsInsteadOfGroups() {
+        save("Travel", "Shimla"); save("Food", "Momos");
+        MainActivity a = home();
+        ((EditText) a.findViewById(R.id.search)).setText("shim");
+        assertEquals(View.GONE, a.findViewById(R.id.mosaic).getVisibility());
+        assertEquals("Shimla", text(card(a, 0), R.id.name));
+        assertEquals(1, ((ListView) a.findViewById(R.id.list)).getAdapter().getCount());
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land") public void shortScreenScrollsAsAWhole() {
+        save("Travel", "Shimla");
+        MainActivity a = home();
+        assertEquals(1, ((ListView) a.findViewById(R.id.list)).getHeaderViewsCount());
+        assertEquals("Travel|Latest: Shimla", tiles(a).get(0));
+    }
+
+    @Test public void limitWarningStaysAwayOnceRead() {
+        AiSettings settings = new AiSettings(RuntimeEnvironment.getApplication());
+        RuntimeEnvironment.getApplication().getSharedPreferences("ai", 0).edit().putString("key", "x").commit();
+        settings.failed(AnalystException.Reason.LIMIT_REACHED);
+        MainActivity a = home();
+        Dialog box = ShadowDialog.getLatestDialog();
+        assertTrue(box.isShowing());
+        box.findViewById(R.id.limits).performClick();
+        assertEquals(a.getString(R.string.limit_page), shadowOf(a).getNextStartedActivity().getDataString());
+        assertFalse(box.isShowing());
+        shadowOf(Looper.getMainLooper()).idle(); // delivers the cancel
+        ShadowDialog.reset();
+        home();
+        assertNull(ShadowDialog.getLatestDialog());
+    }
+
+    @Test public void everyBuiltInGroupHasItsOwnColour() {
+        List<String> coloured = Arrays.asList(RuntimeEnvironment.getApplication().getResources().getStringArray(R.array.group_names));
+        assertTrue(coloured.containsAll(Groups.builtIn()));
+        assertEquals(Groups.UNSORTED, coloured.get(coloured.size() - 1));
+    }
+}

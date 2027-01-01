@@ -2,12 +2,10 @@
 <resources>
     <string name="app_name">Conspectus</string>
     <string name="search_hint">Search your reels</string>
-    <string name="add_reel">Add reel</string>
     <string name="empty_title">No reels yet</string>
-    <string name="empty_body">In Instagram, open a reel, tap the share arrow, then choose Share to… and tap Conspectus. That is all: it is saved and you stay in Instagram. You can also copy a reel link and tap Add reel.</string>
+    <string name="empty_body">In Instagram, open a reel, tap the share arrow, then choose Share to… and tap Conspectus. That is all: it is saved and you stay in Instagram. You can also copy a reel link and paste it in the box above.</string>
     <string name="none_title">Nothing found</string>
-    <string name="none_body">Try a shorter word, or choose All to search every group.</string>
-    <string name="all">All</string>
+    <string name="none_body">Try a shorter word.</string>
     <string name="save_title">Save reel</string>
     <string name="edit_title">Edit reel</string>
     <string name="link_label">Instagram link</string>
@@ -58,4 +56,30 @@
     <string name="ai_unavailable">Gemini could not be reached. Try again later. Reels are sorted on this phone meanwhile.</string>
     <string name="ai_need_key">Paste your Gemini key first.</string>
     <string name="ai_not_saved">This phone could not store the key safely, so it was not saved.</string>
+    <string name="back">Back</string>
+    <string name="save_link">Save</string>
+    <string name="just_saved">Just saved</string>
+    <string name="found">Found</string>
+    <string name="delete_reel">Delete reel</string>
+    <string name="all_groups">All groups</string>
+    <string name="search_groups">Search groups</string>
+    <string name="search_in">Search in %1$s</string>
+    <string name="latest">Latest: %1$s</string>
+    <string name="check_and_latest">%1$s · %2$s</string>
+    <string name="to_check">%1$d to check</string>
+    <string name="needs_group">Needs a group</string>
+    <string name="all_sorted">All sorted</string>
+    <string name="no_reels">No reels yet</string>
+    <string name="more"><big><big>...</big></big></string>
+    <plurals name="more_groups"><item quantity="one">%1$d more group</item><item quantity="other">%1$d more groups</item></plurals>
+    <plurals name="reels"><item quantity="one">%1$d reel</item><item quantity="other">%1$d reels</item></plurals>
+    <string name="group_empty_body">Tap Edit on a reel and choose this group, and it will show up here.</string>
+    <string name="remove_group">Remove this group</string>
+    <string name="ok">OK</string>
+    <string name="limit_body">Your new reels are still saved. Your phone sorts them for now, which can be less accurate.</string>
+    <string name="unavailable_title">Gemini is unavailable for now</string>
+    <string name="limit_look">You can look up your limits on Google’s page.</string>
+    <string name="credits">Photo credits</string>
+    <!-- The licence of these photos asks for the photographer, the source and the licence to be shown. -->
+    <string name="credits_body">These photos on the home screen are from Flickr, under the <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> licence, and were cropped to fit:\n\nMountain: <a href="https://www.flickr.com/photos/christoph_koch/5127241330/">Christoph Koch</a>\nRamen bowl: <a href="https://www.flickr.com/photos/naotakem/16826010729">Naotake Murayama</a>\nRamen eggs: <a href="https://www.flickr.com/photos/craightonmiller/8407623248">Craighton Miller</a>\nCircuit: <a href="https://www.flickr.com/photos/tico24/16063683">tico_24</a>\nConcert: <a href="https://www.flickr.com/photos/bayanaa-kofuku/4289877445">B. Bayanaa</a>\n\nFont: Big Shoulders Display, SIL Open Font License 1.1</string>
 </resources>

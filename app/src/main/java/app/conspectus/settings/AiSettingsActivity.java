@@ -29,7 +29,8 @@ public final class AiSettingsActivity extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // keeps the key out of screenshots
         setContentView(R.layout.ai_settings);
-        Ui.fitSystemBars(this);
+        Ui.prepare(this);
+        ((TextView) findViewById(R.id.title)).setText(R.string.ai_title);
         settings = new AiSettings(this);
         key = findViewById(R.id.key);
         state = findViewById(R.id.state);

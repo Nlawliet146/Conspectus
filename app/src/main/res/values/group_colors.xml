@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The three lists go together. Groups the user adds borrow a colour; "To sort" stays last so that it is never borrowed. -->
+<resources>
+    <string-array name="group_names">
+        <item>Travel</item>
+        <item>Food</item>
+        <item>Fitness</item>
+        <item>Style</item>
+        <item>Tech</item>
+        <item>Money</item>
+        <item>Learning</item>
+        <item>Home</item>
+        <item>Music</item>
+        <item>Funny</item>
+        <item>Motivation</item>
+        <item>To sort</item>
+    </string-array>
+    <array name="group_fills">
+        <item>@color/travel_fill</item>
+        <item>@color/food_fill</item>
+        <item>@color/fitness_fill</item>
+        <item>@color/style_fill</item>
+        <item>@color/tech_fill</item>
+        <item>@color/money_fill</item>
+        <item>@color/learning_fill</item>
+        <item>@color/home_fill</item>
+        <item>@color/music_fill</item>
+        <item>@color/funny_fill</item>
+        <item>@color/motivation_fill</item>
+        <item>@color/to_sort_fill</item>
+    </array>
+    <array name="group_tints">
+        <item>@color/travel_tint</item>
+        <item>@color/food_tint</item>
+        <item>@color/fitness_tint</item>
+        <item>@color/style_tint</item>
+        <item>@color/tech_tint</item>
+        <item>@color/money_tint</item>
+        <item>@color/learning_tint</item>
+        <item>@color/home_tint</item>
+        <item>@color/music_tint</item>
+        <item>@color/funny_tint</item>
+        <item>@color/motivation_tint</item>
+        <item>@color/to_sort_tint</item>
+    </array>
+</resources>

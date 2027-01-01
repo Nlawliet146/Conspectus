@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <include layout="@layout/bar"/>
+    <EditText android:id="@+id/search" style="@style/Field" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="6dp" android:layout_marginBottom="14dp"
+        android:inputType="text" android:imeOptions="actionSearch" android:singleLine="true"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <ListView android:id="@+id/list" style="@style/CardList"/>
+        <include layout="@layout/empty"/>
+        <TextView android:id="@+id/remove" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="16dp" android:paddingStart="16dp" android:paddingEnd="16dp"
+            android:text="@string/remove_group" android:textColor="@color/danger" android:visibility="gone"/>
+    </FrameLayout>
+</LinearLayout>
