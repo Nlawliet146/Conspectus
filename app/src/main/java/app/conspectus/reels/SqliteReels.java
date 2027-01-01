@@ -4,6 +4,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import app.conspectus.instagram.ReelLink;
@@ -23,6 +24,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
@@ -30,8 +33,11 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private static SQLiteDatabase lastSetAside;
     private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged", LINKS_DUE = "links_due", NEWEST_FIRST = "saved_at DESC, id DESC";
     private final Context app;
-    /** Files of entries that an upgrade joined into another. They go once the upgrade is final. */
-    private final List<String[]> leftOver = new ArrayList<>();
+    /** Covers of entries that an upgrade joined into another. They go once the upgrade is final. */
+    private final List<String> leftOver = new ArrayList<>();
+    /** Which entry took in another one, for screens that still show the other. */
+    private final Map<Long, Long> joinedInto = new ConcurrentHashMap<>();
+    private final AtomicLong lastId = new AtomicLong();
     private volatile Runnable changed = () -> {};
 
     public static synchronized SqliteReels get(Context c) {
@@ -83,7 +89,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         if (from < 5) joinDuplicates(db);
     }
     @Override public void onOpen(SQLiteDatabase db) {
-        for (String[] files : leftOver) deleteFiles(files[0], files[1]);
+        for (String picture : leftOver) deleteFiles(null, picture);
         leftOver.clear();
     }
 
@@ -100,12 +106,17 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         linkLeftOpen(); // share links may hide more of them
     }
 
-    /** Leaves one of the two. The caller stores it, and deletes the files once that is final. */
-    private static Reel join(SQLiteDatabase db, Reel a, Reel b, List<String[]> unused) {
+    /** Leaves one entry for the reel. The caller stores it, and deletes the unused covers once that is final. */
+    private static Reel join(SQLiteDatabase db, Reel a, Reel b, List<String> unused) {
         Reel keep = Duplicates.join(a, b), gone = keep == a ? b : a;
-        db.delete("reels", "id=?", new String[]{"" + gone.id});
+        boolean ownVideo = gone.video != null && !gone.video.equals(keep.video);
+        if (ownVideo) { // an entry holds one video, and nobody was asked whether the other may go
+            gone.url = null;
+            gone.noCaptionNeeded();
+            update(db, gone);
+        } else db.delete("reels", "id=?", new String[]{"" + gone.id});
         if (!keep.summary.isEmpty()) db.execSQL("UPDATE reels SET summary=? WHERE id=?", new Object[]{keep.summary, keep.id});
-        unused.add(new String[]{Objects.equals(gone.video, keep.video) ? null : gone.video, Objects.equals(gone.picture, keep.picture) ? null : gone.picture});
+        if (!ownVideo && !Objects.equals(gone.picture, keep.picture)) unused.add(gone.picture);
         return keep;
     }
 
@@ -125,19 +136,22 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
      * @return the entry that is left, or null when the user deleted it meanwhile
      */
     public Reel linkFound(long id, String url) {
-        List<String[]> unused = new ArrayList<>();
+        List<String> unused = new ArrayList<>();
         SQLiteDatabase db = getWritableDatabase();
-        Reel left;
+        Reel left, other;
         db.beginTransaction();
         try {
-            Reel r = byId(id), other = byUrl(url);
+            Reel r = byId(id);
+            other = byUrl(url);
             if (r == null) return null;
             r.url = url;
             left = other == null || other.id == id ? r : join(db, r, other, unused);
             update(db, left);
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        for (String[] files : unused) deleteFiles(files[0], files[1]);
+        if (left.id != id) joinedInto.put(id, left.id);
+        else if (other != null && other.id != id) joinedInto.put(other.id, id);
+        for (String picture : unused) deleteFiles(null, picture);
         changed.run();
         return left;
     }
@@ -237,13 +251,24 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         SQLiteDatabase db = getWritableDatabase();
         if (r.id == 0) {
             v.put("summary", r.summary);
+            v.put("id", newId(db));
             r.id = db.insertOrThrow("reels", null, v);
         } else {
             // The summary is not part of row(), as it can arrive while the user edits. With another link it is about another reel.
             db.execSQL("UPDATE reels SET summary='' WHERE id=? AND code IS NOT ?", new Object[]{r.id, v.getAsString("code")});
-            db.update("reels", v, "id=?", new String[]{"" + r.id});
+            if (db.update("reels", v, "id=?", new String[]{"" + r.id}) == 0) { // it went while the user was saving it
+                r.id = 0;
+                write(r);
+                return;
+            }
         }
         if (r.linkUnknown() && !r.waiting()) linkLeftOpen();
+    }
+
+    /** Never one that a deleted reel had, because a screen or the background may still mean that one. */
+    private long newId(SQLiteDatabase db) {
+        long now = System.currentTimeMillis(), highest = DatabaseUtils.longForQuery(db, "SELECT IFNULL(MAX(id), 0) FROM reels", null);
+        return lastId.updateAndGet(last -> Math.max(now, Math.max(highest, last) + 1));
     }
 
     /** @return false when the reel was deleted or got another link meanwhile, and nothing was kept */
@@ -290,8 +315,16 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     }
 
     public void delete(Reel r) {
-        getWritableDatabase().delete("reels", "id=?", new String[]{"" + r.id});
-        deleteFiles(r.video, r.picture);
+        SQLiteDatabase db = getWritableDatabase();
+        Reel now;
+        db.beginTransaction();
+        try {
+            now = byId(r.id);
+            if (now == null) return; // joined with another entry, which has its files now
+            db.delete("reels", "id=?", new String[]{"" + r.id});
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        deleteFiles(now.video, now.picture);
         changed.run();
     }
     /** Either may be null. */
@@ -301,6 +334,12 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     }
 
     @Override public Reel byId(long id) { return one("id=?", "" + id); }
+    /** The same, or when it is gone, the entry that took it in since the app was started. */
+    public Reel byIdOrJoined(long id) {
+        Reel r = byId(id);
+        for (Long next = joinedInto.get(id); r == null && next != null; next = joinedInto.get(next)) r = byId(next);
+        return r;
+    }
     /** Finds the reel under any form of its link. */
     public Reel byUrl(String url) { return url == null ? null : one("code=?", ReelLink.identity(url)); }
     @Override public List<Reel> waiting() {

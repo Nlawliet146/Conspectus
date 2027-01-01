@@ -116,6 +116,36 @@ public class SaveActivityTest {
         assertMerged();
     }
 
+    private ActivityController<SaveActivity> openTwin(Reel twin) {
+        return Robolectric.buildActivity(SaveActivity.class, new Intent(app, SaveActivity.class).putExtra(SaveActivity.REEL_ID, twin.id)).setup();
+    }
+    private Reel twin() { return filer.share(null, "https://www.instagram.com/share/reel/BAtoken99/", "Reel").reel; }
+
+    @Test public void savingAScreenOfAJoinedEntryUndoesNoEarlierEdit() {
+        Reel mine = store.byId(reel.id);
+        mine.name = "My trip"; mine.group = "Hills";
+        filer.saveEdited(mine, true, false);
+        Reel twin = twin();
+        ActivityController<SaveActivity> a = openTwin(twin);
+        store.linkFound(twin.id, LINK);
+        view(a, R.id.note).setText("more words");
+        view(a, R.id.save).performClick();
+        assertEquals(1, store.find(null, "").size());
+        Reel left = store.byUrl(LINK);
+        assertEquals("My trip|Hills|more words", left.name + "|" + left.group + "|" + left.note);
+        store.deleteGroup("Hills"); // forgets its words too
+    }
+    @Test public void aLinkFoundMeanwhileStays() {
+        store.delete(reel);
+        Reel twin = twin();
+        ActivityController<SaveActivity> a = openTwin(twin);
+        store.setSummary(store.linkFound(twin.id, LINK), "A snowy trip.");
+        view(a, R.id.name).setText("My own name");
+        view(a, R.id.save).performClick();
+        Reel left = store.byId(twin.id);
+        assertEquals(LINK + "|My own name|A snowy trip.", left.url + "|" + left.name + "|" + left.summary);
+    }
+
     @Test public void endlessTextIsCutSoTheLibraryStillOpens() {
         ActivityController<SaveActivity> a = edit();
         String endless = String.join("", Collections.nCopies(3_000_000, "a"));
