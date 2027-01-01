@@ -6,15 +6,15 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** One signed-out request: no cookies, and the app says what it is. */
-final class Http {
+/** Signed-out requests: no cookies, and the app says what it is. */
+public final class Http {
     private static final String USER_AGENT = "Conspectus/0.1 (Android)";
     private static final int TIMEOUT_MS = 10000;
 
     private Http() {}
 
-    /** The body, or null when Instagram has no such reel. Any other refusal is an error to retry later. */
-    static InputStream open(String url) throws IOException {
+    /** The body, or null when there is nothing at the address. Any other refusal is an error to retry later. */
+    public static InputStream open(String url) throws IOException {
         final HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setRequestProperty("User-Agent", USER_AGENT);
         c.setRequestProperty("Accept-Language", "en");

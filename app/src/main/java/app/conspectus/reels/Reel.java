@@ -9,10 +9,14 @@ public final class Reel {
     public long id;       // 0 until it is stored
     public String url;    // null when only a video file was shared
     public String video;  // file name in the app's private folder, or null
+    public String picture; // file name of a small cover picture, or null
     public String name = "";
     public String group = Groups.UNSORTED;
     public String tags = "";   // separated by spaces, without #
     public String note = "";   // the caption, or what the user wrote
+    public String coverText = ""; // words found on the cover
+    /** The clues disagree or look like spam, so the user should have a look. */
+    public boolean check;
     public long savedAt;
     /** How often reading the caption was tried, or NO_LOOKUP when there is nothing left to read. */
     int tries = NO_LOOKUP;

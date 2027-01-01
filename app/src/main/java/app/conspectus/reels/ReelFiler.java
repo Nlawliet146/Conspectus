@@ -2,7 +2,11 @@ package app.conspectus.reels;
 
 import app.conspectus.instagram.ReelLink;
 import app.conspectus.sorting.Groups;
+import app.conspectus.sorting.Judge;
 import app.conspectus.sorting.Sorter;
+import app.conspectus.sorting.Verdict;
+import java.util.Collections;
+import java.util.List;
 
 /** The rules for saving a reel: from a share, from its caption, or as the user edited it. */
 public final class ReelFiler {
@@ -28,45 +32,72 @@ public final class ReelFiler {
         Reel r = new Reel();
         r.url = url;
         r.name = fallbackName;
-        describe(r, ReelLink.textWithoutLinks((subject == null ? "" : subject + " ") + text));
-        // Instagram may share only a link. Then the caption has to be read from the page.
-        if (r.group.equals(Groups.UNSORTED)) r.wantCaption();
+        r.note = shorten(ReelLink.textWithoutLinks((subject == null ? "" : subject + " ") + text));
+        if (!r.note.isEmpty()) judge(r, Collections.<String>emptyList());
+        r.wantCaption();
         reels.save(r);
         return new Shared(Outcome.SAVED, r);
     }
 
-    /** @param caption "" when the reel has none that can be seen */
-    public void captionRead(long id, String caption) {
-        Reel r = reels.byId(id);
-        if (r == null || !r.waiting()) return;
-        if (!caption.isEmpty()) describe(r, caption);
-        r.noCaptionNeeded();
+    /**
+     * Names the reel from its caption straight away.
+     * @param more the cover is still to come
+     */
+    public void captionRead(long id, String caption, boolean more) {
+        Reel r = waiting(id);
+        if (r == null) return;
+        if (!caption.isEmpty()) { r.note = shorten(caption); judge(r, Collections.<String>emptyList()); }
+        if (!more) r.noCaptionNeeded();
         reels.saveIfWaiting(r);
     }
 
-    public void captionFailed(long id) {
-        Reel r = reels.byId(id);
-        if (r == null || !r.waiting()) return;
+    /**
+     * Corrects the reel once its cover has been read too.
+     * @param picture file name of the small cover, or null
+     * @return false when the user edited or deleted the reel meanwhile, so the picture is not in use
+     */
+    public boolean coverRead(long id, String coverText, List<String> things, String picture) {
+        Reel r = waiting(id);
+        if (r == null) return false;
+        r.coverText = shorten(coverText);
+        r.picture = picture;
+        judge(r, things);
+        r.noCaptionNeeded();
+        return reels.saveIfWaiting(r);
+    }
+
+    /** Something could not be read this time. What is already known stays. */
+    public void lookupFailed(long id) {
+        Reel r = waiting(id);
+        if (r == null) return;
         r.lookupFailed();
         reels.saveIfWaiting(r);
     }
+
+    private Reel waiting(long id) {
+        Reel r = reels.byId(id);
+        return r == null || !r.waiting() ? null : r;
+    }
+
+    private void judge(Reel r, List<String> things) {
+        Verdict v = Judge.decide(r.note, r.coverText, things, reels.learned());
+        r.group = v.group;
+        r.tags = v.tags;
+        r.check = v.check;
+        if (!v.name.isEmpty()) r.name = v.name;
+    }
+
+    private static String shorten(String s) { return s.length() > MAX_NOTE ? s.substring(0, MAX_NOTE) : s; }
 
     /**
      * @param groupChosen the user picked the group, so its words are worth remembering
      * @param bare        the user filled in nothing but the link, so the caption is still wanted
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
+        r.check = false; // the user has had a look
         if (bare && r.url != null) r.wantCaption(); else r.noCaptionNeeded();
         if (groupChosen && !r.group.equals(Groups.UNSORTED))
             reels.saveAndLearn(r, Sorter.learnable(r.tags.isEmpty() ? r.name : r.tags + " " + r.name));
         else reels.save(r);
-    }
-
-    private void describe(Reel r, String words) {
-        Sorter.Guess g = Sorter.guess(words, reels.learned());
-        r.note = words.length() > MAX_NOTE ? words.substring(0, MAX_NOTE) : words;
-        r.group = g.group;
-        r.tags = g.tags;
-        if (!g.name.isEmpty()) r.name = g.name;
     }
 }

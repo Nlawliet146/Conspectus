@@ -12,6 +12,6 @@ caption, signed out, once per shared reel.
   Revisit it before publishing the app.
 - The video is never downloaded.
 
-Captions can be vague or misleading. Reading the cover image on the phone is the planned next check.
+Captions can be vague or misleading. The cover is the second witness, see [decision 2](0002-reading-covers.md).
 
-`CaptionSource` is an interface so that this can be replaced without touching the filing rules.
+`ReelSource` is an interface so that this can be replaced without touching the filing rules.

@@ -8,6 +8,7 @@ import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
+import app.conspectus.sorting.Groups;
 import app.conspectus.ui.Ui;
 
 /** One tap in the share menu: saves the reel, shows a short message and gets out of the way. */
@@ -26,9 +27,8 @@ public final class ShareActivity extends Activity {
             case NOT_A_REEL: return getString(R.string.share_bad);
             case ALREADY_SAVED: return getString(R.string.already_saved, s.reel.group, s.reel.name);
             default:
-                if (!s.reel.waiting()) return getString(R.string.saved_to, s.reel.group, s.reel.name);
                 LookupJob.start(this);
-                return getString(R.string.naming);
+                return s.reel.group.equals(Groups.UNSORTED) ? getString(R.string.naming) : getString(R.string.saved_to, s.reel.group, s.reel.name);
         }
     }
 }

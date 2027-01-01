@@ -11,8 +11,8 @@ public interface ReelRepository {
     /** Reels whose caption still has to be read, oldest first. */
     List<Reel> waiting();
     void save(Reel r);
-    /** Saves only if the user has not edited or deleted the reel meanwhile. */
-    void saveIfWaiting(Reel r);
+    /** Saves only if the user has not edited or deleted the reel meanwhile; says whether it did. */
+    boolean saveIfWaiting(Reel r);
     /** Saves the reel and remembers that these words belong to its group, together. */
     void saveAndLearn(Reel r, Set<String> words);
     /** word -> (group -> times the user filed that word there) */

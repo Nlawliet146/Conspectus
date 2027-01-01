@@ -120,15 +120,15 @@ public final class MainActivity extends Activity {
             if (v == null) v = getLayoutInflater().inflate(R.layout.row, parent, false);
             final Reel r = reels.get(i);
             ((TextView) v.findViewById(R.id.name)).setText(r.name);
-            ((TextView) v.findViewById(R.id.meta)).setText(r.waiting() ? getString(R.string.looking) : r.group + " · " + DateUtils.formatDateTime(MainActivity.this, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
+            ((TextView) v.findViewById(R.id.meta)).setText(r.waiting() && r.group.equals(Groups.UNSORTED) ? getString(R.string.looking) : (r.check ? getString(R.string.check) + " · " : "") + r.group + " · " + DateUtils.formatDateTime(MainActivity.this, r.savedAt, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH));
             TextView tags = v.findViewById(R.id.tags);
             tags.setText(r.tags.isEmpty() ? "" : "#" + r.tags.replace(" ", " #"));
             tags.setVisibility(r.tags.isEmpty() ? View.GONE : View.VISIBLE);
             ((TextView) v.findViewById(R.id.tile)).setText(Groups.emoji(r.group));
             ImageView thumb = v.findViewById(R.id.thumb);
-            boolean has = r.video != null && store.thumbFile(r.video).exists();
+            boolean has = r.picture != null && store.pictureFile(r.picture).exists();
             thumb.setVisibility(has ? View.VISIBLE : View.GONE);
-            thumb.setImageBitmap(has ? BitmapFactory.decodeFile(store.thumbFile(r.video).getPath()) : null);
+            thumb.setImageBitmap(has ? BitmapFactory.decodeFile(store.pictureFile(r.picture).getPath()) : null);
             View edit = v.findViewById(R.id.edit);
             edit.setContentDescription(getString(R.string.edit) + " " + r.name);
             edit.setOnClickListener(new View.OnClickListener() {

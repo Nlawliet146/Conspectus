@@ -17,6 +17,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.conspectus.R;
+import app.conspectus.cover.Pictures;
 import app.conspectus.instagram.ReelLink;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.reels.Reel;
@@ -46,7 +47,7 @@ public final class SaveActivity extends Activity {
     private TextView status, save;
     private String group = Groups.UNSORTED;
     private boolean groupPicked, nameTyped, tagsTyped, filling, copying, saved;
-    private String newVideo;           // copied for this screen, not yet in the database
+    private String newVideo, newPicture; // copied for this screen, not yet in the database
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -69,7 +70,7 @@ public final class SaveActivity extends Activity {
             groupPicked = state.getBoolean("groupPicked");
             nameTyped = state.getBoolean("nameTyped");
             tagsTyped = state.getBoolean("tagsTyped");
-            newVideo = state.getString("newVideo");
+            newVideo = state.getString("newVideo"); newPicture = state.getString("newPicture");
         } else if (reel.id != 0) {
             showExisting();
         } else if (Intent.ACTION_SEND.equals(in.getAction())) {
@@ -216,14 +217,15 @@ public final class SaveActivity extends Activity {
         String typedName = name.getText().toString().trim();
         boolean groupChanged = groupPicked && !(reel.id != 0 && group.equals(reel.group));
         boolean bare = words.isEmpty() && !nameTyped && !groupPicked && !tagsTyped;
-        String oldVideo = reel.video;
+        String oldVideo = reel.video, oldPicture = reel.picture;
+        if (newVideo != null) reel.picture = newPicture;
         reel.url = url; reel.video = video; reel.note = words; reel.group = group;
         reel.tags = Sorter.cleanTags(tags.getText().toString());
         if (!typedName.isEmpty()) reel.name = typedName;
         else if (reel.name.isEmpty()) reel.name = Ui.defaultName(this);
         new ReelFiler(store).saveEdited(reel, groupChanged, bare);
         if (reel.waiting()) LookupJob.start(this);
-        if (oldVideo != null && !oldVideo.equals(video)) store.deleteVideo(oldVideo);
+        if (newVideo != null) store.deleteFiles(oldVideo, oldPicture);
         saved = true;
         Toast.makeText(this, getString(R.string.saved_to, reel.group, reel.name), Toast.LENGTH_SHORT).show();
         finish();
@@ -231,32 +233,31 @@ public final class SaveActivity extends Activity {
 
     /** The share permission ends with this screen, so the video is copied into the app. */
     private void copyVideo(final Uri from) {
-        final String file = UUID.randomUUID() + ".mp4";
+        final String file = UUID.randomUUID() + ".mp4", picture = UUID.randomUUID() + ".jpg";
         copying = true;
         save.setEnabled(false); save.setAlpha(.5f);
         show(getString(R.string.video_wait));
         new Thread("copy-video") {
             @Override public void run() {
                 boolean done = false;
-                try { copy(from, file); done = true; }
-                catch (IOException | RuntimeException e) { store.deleteVideo(file); }
+                try { copy(from, file, picture); done = true; }
+                catch (IOException | RuntimeException e) { store.deleteFiles(file, picture); }
                 final boolean ok = done;
-                runOnUiThread(new Runnable() { @Override public void run() { copied(file, ok); } });
+                runOnUiThread(new Runnable() { @Override public void run() { copied(file, picture, ok); } });
             }
         }.start();
     }
 
-    private void copied(String file, boolean ok) {
-        if (isFinishing() || isDestroyed()) { store.deleteVideo(file); return; }
+    private void copied(String file, String picture, boolean ok) {
+        if (isFinishing() || isDestroyed()) { store.deleteFiles(file, picture); return; }
         copying = false;
         save.setEnabled(true); save.setAlpha(1f);
-        if (ok) newVideo = file;
+        if (ok) { newVideo = file; newPicture = picture; }
         show(getString(ok ? R.string.video_ready : R.string.video_fail));
     }
 
-    private void copy(Uri from, String file) throws IOException {
+    private void copy(Uri from, String file, String picture) throws IOException {
         File to = store.videoFile(file);
-        to.getParentFile().mkdirs();
         try (InputStream in = getContentResolver().openInputStream(from); OutputStream out = new FileOutputStream(to)) {
             if (in == null) throw new IOException("empty");
             byte[] b = new byte[1 << 16];
@@ -267,25 +268,21 @@ public final class SaveActivity extends Activity {
         try {
             m.setDataSource(to.getPath());
             Bitmap f = m.getFrameAtTime(1000000);
-            if (f != null) {
-                float s = Math.min(1f, 240f / Math.min(f.getWidth(), f.getHeight()));
-                Bitmap small = Bitmap.createScaledBitmap(f, Math.max(1, Math.round(f.getWidth() * s)), Math.max(1, Math.round(f.getHeight() * s)), true);
-                try (OutputStream out = new FileOutputStream(store.thumbFile(file))) { small.compress(Bitmap.CompressFormat.JPEG, 80, out); }
-            }
+            if (f != null) Pictures.saveSmall(f, store.pictureFile(picture));
         } catch (RuntimeException | IOException noPicture) {
-            store.thumbFile(file).delete();
+            store.pictureFile(picture).delete();
         } finally { m.release(); }
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putLong("id", reel.id); out.putString("group", group); out.putString("newVideo", newVideo);
+        out.putLong("id", reel.id); out.putString("group", group); out.putString("newVideo", newVideo); out.putString("newPicture", newPicture);
         out.putBoolean("tagsTyped", tagsTyped); out.putBoolean("groupPicked", groupPicked); out.putBoolean("nameTyped", nameTyped);
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
-        if (isFinishing() && !saved) store.deleteVideo(newVideo);
+        if (isFinishing() && !saved) store.deleteFiles(newVideo, newPicture);
     }
 
     private abstract class After implements TextWatcher {

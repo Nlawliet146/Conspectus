@@ -45,6 +45,36 @@ public final class Groups {
             + "india,nepal,kathmandu,pokhara,bhutan,srilanka,maldives,dubai,thailand,bangkok,phuket,krabi,bali,indonesia,vietnam,hanoi,singapore,malaysia,japan,tokyo,kyoto,osaka,korea,seoul,china,turkey,istanbul,cappadocia,georgia,tbilisi,baku,egypt,cairo,kenya,paris,france,london,scotland,switzerland,zurich,interlaken,italy,rome,venice,milan,spain,barcelona,greece,santorini,amsterdam,iceland,norway,germany,berlin,prague,portugal,lisbon,austria,vienna,budapest,europe,york,california,hawaii,canada,toronto,australia,sydney,zealand").split(",")) PLACES.add(p);
     }
 
+    /** What the picture labeller calls things, per group. Only telling things: a person or the sky says nothing. */
+    private static final Map<String, String> THING_GROUP = new HashMap<String, String>();
+    private static final int MIN_THINGS = 2;
+
+    static {
+        things("Travel", "Mountain,Beach,Glacier,Waterfall,Lake,River,Camping,Backpacking,Airplane,Airliner,Desert,Castle,Palace,Monument,Canyon,Vacation,Ruins,Snorkeling,Rafting,Lighthouse,Himalayan,Dune,Volcano,Sled,Skiing,Passport,Cliff");
+        things("Food", "Food,Cuisine,Meal,Pizza,Cake,Bread,Coffee,Cappuccino,Fast food,Vegetable,Fruit,Juice,Cheeseburger,Hot dog,Sushi,Couscous,Pie,Gelato,Lunch,Supper,Bento,Pho,Cookie,Icing,Cookware and bakeware,Eating,Menu");
+        things("Fitness", "Muscle,Gymnastics,Marathon,Running");
+        things("Style", "Dress,Sari,Lipstick,Eyelash,Jewellery,Necklace,Bangle,Bracelet,Sneakers,Handbag,Gown,Nail,Denim,Outerwear");
+        things("Tech", "Computer,Mobile phone,Web page,Television");
+        things("Learning", "Whiteboard,Blackboard,School,Class");
+        things("Home", "Couch,Cabinetry,Bedroom,Curtain,Pillow,Shelf,Flowerpot,Lampshade,Countertop,Bathroom,Loveseat");
+        things("Music", "Musical instrument,Piano,Concert,Singer,Dance,Musician,Deejay,Song,Musical");
+    }
+
+    private static void things(String group, String names) { for (String n : names.split(",")) THING_GROUP.put(n, group); }
+
+    /** The group most of these things point to, or null. One thing alone is too weak a hint, and so is a tie. */
+    static String ofThings(List<String> things) {
+        Map<String, Integer> count = new HashMap<String, Integer>();
+        for (String t : things) if (THING_GROUP.containsKey(t)) count.merge(THING_GROUP.get(t), 1, Integer::sum);
+        String best = null;
+        int top = MIN_THINGS - 1;
+        for (Map.Entry<String, Integer> e : count.entrySet()) {
+            if (e.getValue() > top) { top = e.getValue(); best = e.getKey(); }
+            else if (e.getValue() == top) best = null;
+        }
+        return best;
+    }
+
     private Groups() {}
 
     public static List<String> builtIn() { return new ArrayList<String>(EMOJI.keySet()); }

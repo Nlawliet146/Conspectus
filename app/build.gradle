@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+// Updates install only when signed with the same key, which is kept outside the repository.
+def keystore = System.getenv('CONSPECTUS_KEYSTORE')
+
+android {
+    namespace 'app.conspectus'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.conspectus'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+    }
+    signingConfigs {
+        if (keystore) release {
+            storeFile file(keystore)
+            storePassword System.getenv('CONSPECTUS_KEYSTORE_PASS')
+            keyAlias 'conspectus'
+            keyPassword System.getenv('CONSPECTUS_KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        release {
+            if (keystore) signingConfig signingConfigs.release
+            // Phones only. Emulators use the debug build.
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        }
+        debug { ndk { abiFilters 'x86_64', 'arm64-v8a' } }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+}
+
+dependencies {
+    // Reads the cover image on the phone. The models are inside the app, so no picture is uploaded.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
+    implementation 'com.google.mlkit:image-labeling:17.0.9'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

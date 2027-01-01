@@ -23,7 +23,7 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="delete_ask">Delete this reel from Conspectus?</string>
-    <string name="delete_body">It stays on Instagram. A video copy saved in Conspectus is deleted too.</string>
+    <string name="delete_body">It stays on Instagram. Any copy saved in Conspectus is deleted too.</string>
     <string name="edit">Edit</string>
     <string name="add">Add</string>
     <string name="bad_link">That is not an Instagram reel link. Copy the link from the reel and paste it here.</string>
@@ -42,4 +42,5 @@
     <string name="share_bad">That was not an Instagram reel, so nothing was saved.</string>
     <string name="naming">Saved. Naming it now…</string>
     <string name="looking">Reading the caption…</string>
+    <string name="check">Check</string>
 </resources>

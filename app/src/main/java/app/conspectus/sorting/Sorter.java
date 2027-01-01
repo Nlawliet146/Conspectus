@@ -24,6 +24,7 @@ public final class Sorter {
     public static final class Guess {
         public final String group, name, tags;
         Guess(String group, String name, String tags) { this.group = group; this.name = name; this.tags = tags; }
+        boolean sorted() { return !group.equals(Groups.UNSORTED); }
     }
 
     /** @param learned word -> (group -> times the user filed that word there) */

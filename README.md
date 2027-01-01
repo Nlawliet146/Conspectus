@@ -8,10 +8,15 @@ You can change any of it later. Tap a reel in the list to open it again.
 
 ## How it works
 
-- Captions are read signed out, once per reel. See [the decision](docs/decisions/0001-reading-captions.md) for its limits.
+- **Save first.** Sharing stores the reel at once. Everything else happens in the background, and waits if the phone is offline.
+- **Caption.** Read signed out, once per reel. See [the decision](docs/decisions/0001-reading-captions.md) for its limits.
+  Sentences count more than hashtags, and captions that look like copied "amazing facts" raise a doubt.
+- **Cover.** The phone reads the words on the cover picture and recognises rough things such as food or a beach.
+  The picture is not uploaded anywhere.
+- **Compare.** If both agree, the reel is filed. If they disagree, it follows the cover's words and is marked **Check**.
+  If nothing helps, it waits in **To sort**. It is never put in a random group.
 - Sorting uses word lists on the phone (`sorting/Groups.java`). There is no AI service, account or key.
 - When you choose a group yourself, the app remembers those words for next time.
-- Reels with no caption, or one that says little, wait in **To sort**.
 - A reel you saved with Instagram's own Download button can be shared as a video. The app keeps a copy.
 
 ## Code
@@ -20,10 +25,11 @@ The rules in [ARCHITECTURE.md](ARCHITECTURE.md) apply. Packages in `app/src/main
 
 | Package | Job | Knows about |
 | --- | --- | --- |
-| `sorting` | Picks the group, name and tags | nothing else |
+| `sorting` | Picks the group, name and tags, and compares the clues | nothing else |
 | `instagram` | Links, and where captions come from | nothing else |
 | `reels` | What a saved reel is, the rules for filing it, and its database | `sorting`, `instagram` |
-| `lookup` | Background job that reads captions | `reels`, `instagram` |
+| `cover` | Reads the cover picture on the phone | nothing else |
+| `lookup` | Background job that gathers the clues | `reels`, `instagram`, `cover` |
 | `capture` | Share menu and edit screen | all above |
 | `library` | List, search, opening a reel | all above |
 | `ui` | Small shared screen helpers | nothing else |
@@ -32,7 +38,9 @@ Needs Android 8 or newer.
 
 ## Build
 
-`build.sh` builds without Android Studio; its first lines list what it needs. Android Studio project files are
-not included yet. Keep the signing key out of this repository: updates must be signed with the same key.
+Open the folder in Android Studio, or run `gradle :app:assembleDebug`. Tests: `gradle :app:testDebugUnitTest`.
 
-`test.sh` runs the logic tests without a phone.
+A release build is signed with the key named by `CONSPECTUS_KEYSTORE` and `CONSPECTUS_KEYSTORE_PASS`. Keep that key
+out of this repository: updates install only when signed with the same key.
+
+The cover is read with Google's ML Kit. Pictures stay on the phone, but ML Kit sends Google usage and performance figures.

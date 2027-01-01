@@ -26,13 +26,18 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private SqliteReels(Context c) { super(c, "reels.db", null, 1); app = c; }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
     }
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {}
 
-    public File videoFile(String name) { return new File(new File(app.getFilesDir(), "videos"), name); }
-    public File thumbFile(String video) { return videoFile(video + ".jpg"); }
+    public File videoFile(String name) { return file("videos", name); }
+    public File pictureFile(String name) { return file("pictures", name); }
+    private File file(String folder, String name) {
+        File dir = new File(app.getFilesDir(), folder);
+        dir.mkdirs();
+        return new File(dir, name);
+    }
 
     @Override public void save(Reel r) {
         if (r.savedAt == 0) r.savedAt = System.currentTimeMillis();
@@ -40,8 +45,8 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         else getWritableDatabase().update("reels", row(r), "id=?", new String[]{"" + r.id});
     }
 
-    @Override public void saveIfWaiting(Reel r) {
-        getWritableDatabase().update("reels", row(r), "id=? AND tries>=0", new String[]{"" + r.id});
+    @Override public boolean saveIfWaiting(Reel r) {
+        return 0 < getWritableDatabase().update("reels", row(r), "id=? AND tries>=0", new String[]{"" + r.id});
     }
 
     @Override public void saveAndLearn(Reel r, Set<String> words) {
@@ -59,17 +64,19 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
 
     private static ContentValues row(Reel r) {
         ContentValues v = new ContentValues();
-        v.put("url", r.url); v.put("video", r.video); v.put("name", r.name); v.put("grp", r.group);
-        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("saved_at", r.savedAt);
+        v.put("url", r.url); v.put("video", r.video); v.put("picture", r.picture); v.put("name", r.name); v.put("grp", r.group);
+        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("cover_text", r.coverText); v.put("doubtful", r.check ? 1 : 0); v.put("saved_at", r.savedAt);
         return v;
     }
 
     public void delete(Reel r) {
         getWritableDatabase().delete("reels", "id=?", new String[]{"" + r.id});
-        deleteVideo(r.video);
+        deleteFiles(r.video, r.picture);
     }
-    public void deleteVideo(String video) {
-        if (video != null) { videoFile(video).delete(); thumbFile(video).delete(); }
+    /** Either may be null. */
+    public void deleteFiles(String video, String picture) {
+        if (video != null) videoFile(video).delete();
+        if (picture != null) pictureFile(picture).delete();
     }
 
     @Override public Reel byId(long id) { return one("id=?", "" + id); }
@@ -84,14 +91,14 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return l.isEmpty() ? null : l.get(0);
     }
 
-    /** Newest first. Every search word must appear in the name, group, tags or note. */
+    /** Newest first. Every search word must appear in the name, group, tags, note or cover text. */
     public List<Reel> find(String group, String search) {
         StringBuilder w = new StringBuilder("1=1");
         List<String> args = new ArrayList<String>();
         if (group != null) { w.append(" AND grp=?"); args.add(group); }
         for (String t : (search == null ? "" : search.trim()).split("\\s+")) {
             if (t.isEmpty()) continue;
-            w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note) LIKE ? ESCAPE '\\'");
+            w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note || ' ' || cover_text) LIKE ? ESCAPE '\\'");
             args.add("%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
         return query(w.toString(), args.toArray(new String[0]));
@@ -99,12 +106,13 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
 
     private List<Reel> query(String where, String[] args) {
         List<Reel> out = new ArrayList<Reel>();
-        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries"}, where, args, null, null, "saved_at DESC, id DESC");
+        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful"}, where, args, null, null, "saved_at DESC, id DESC");
         try {
             while (c.moveToNext()) {
                 Reel r = new Reel();
                 r.id = c.getLong(0); r.url = c.getString(1); r.video = c.getString(2); r.name = c.getString(3);
                 r.group = c.getString(4); r.note = c.getString(5); r.savedAt = c.getLong(6); r.tags = c.getString(7); r.tries = c.getInt(8);
+                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0;
                 out.add(r);
             }
         } finally { c.close(); }

@@ -16,7 +16,7 @@ public class ReelFilerTest {
         assertEquals(SAVED, s.outcome);
         assertEquals("Reel, 1 Jan", s.reel.name);
         assertTrue(s.reel.waiting());
-        filer.captionRead(s.reel.id, "Snow in Shimla #shimla");
+        filer.captionRead(s.reel.id, "Snow in Shimla #shimla", false);
         Reel r = reels.byId(s.reel.id);
         assertEquals("Travel | Snow Shimla Trip | shimla", r.group + " | " + r.name + " | " + r.tags);
         assertFalse(r.waiting());
@@ -29,24 +29,44 @@ public class ReelFilerTest {
     @Test public void otherTextIsRefused() { assertEquals(NOT_A_REEL, filer.share(null, "hello", "x").outcome); }
     @Test public void noCaptionKeepsTheFallbackName() {
         Reel r = filer.share(null, LINK, "Reel, 1 Jan").reel;
-        filer.captionRead(r.id, "");
+        filer.captionRead(r.id, "", false);
         assertEquals("Reel, 1 Jan", r.name);
         assertEquals("To sort", r.group);
         assertFalse(r.waiting());
     }
     @Test public void givesUpAfterThreeFailures() {
         Reel r = filer.share(null, LINK, "x").reel;
-        for (int i = 0; i < 3; i++) { assertTrue(r.waiting()); filer.captionFailed(r.id); }
+        for (int i = 0; i < 3; i++) { assertTrue(r.waiting()); filer.lookupFailed(r.id); }
         assertFalse(r.waiting());
     }
     @Test public void aLateCaptionNeverReplacesTheUsersEdit() {
         Reel r = filer.share(null, LINK, "x").reel;
         r.name = "Mine"; r.group = "Food";
         filer.saveEdited(r, true, false);
-        filer.captionRead(r.id, "Snow in Shimla");
+        filer.captionRead(r.id, "Snow in Shimla", false);
         assertEquals("Mine", r.name);
         assertEquals("Food", r.group);
-        filer.captionRead(99, "deleted meanwhile");
+        filer.captionRead(99, "deleted meanwhile", false);
+    }
+
+    @Test public void theCoverCorrectsASpamCaption() {
+        Reel r = filer.share(null, LINK, "Reel, 1 Jan").reel;
+        filer.captionRead(r.id, "Japan makes electricity from footsteps", true);
+        assertEquals("To sort | Reel, 1 Jan | true", r.group + " | " + r.name + " | " + r.check);
+        assertTrue(r.waiting());
+        assertTrue(filer.coverRead(r.id, "Paneer recipe", Collections.emptyList(), "a.jpg"));
+        assertEquals("Food | Paneer Recipe | true | a.jpg", r.group + " | " + r.name + " | " + r.check + " | " + r.picture);
+        assertFalse(r.waiting());
+        filer.saveEdited(r, false, false);
+        assertFalse(r.check);
+    }
+    @Test public void aFailedCoverKeepsTheNameFromTheCaption() {
+        Reel r = filer.share(null, LINK, "x").reel;
+        filer.captionRead(r.id, "Snow in Shimla", true);
+        for (int i = 0; i < 3; i++) filer.lookupFailed(r.id);
+        assertEquals("Snow Shimla Trip", r.name);
+        assertFalse(r.waiting());
+        assertFalse(filer.coverRead(r.id, "late", Collections.emptyList(), "a.jpg"));
     }
 
     private static final class Memory implements ReelRepository {
@@ -55,7 +75,7 @@ public class ReelFilerTest {
         @Override public Reel byUrl(String url) { for (Reel r : rows.values()) if (r.url.equals(url)) return r; return null; }
         @Override public List<Reel> waiting() { return new ArrayList<>(); }
         @Override public void save(Reel r) { if (r.id == 0) r.id = rows.size() + 1; rows.put(r.id, r); }
-        @Override public void saveIfWaiting(Reel r) { save(r); }
+        @Override public boolean saveIfWaiting(Reel r) { save(r); return true; }
         @Override public void saveAndLearn(Reel r, Set<String> words) { save(r); }
         @Override public Map<String, Map<String, Integer>> learned() { return new HashMap<>(); }
     }
