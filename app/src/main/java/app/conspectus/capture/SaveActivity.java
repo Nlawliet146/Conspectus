@@ -147,8 +147,7 @@ public final class SaveActivity extends Activity {
     private void showGroups() {
         FlowLayout box = findViewById(R.id.groups);
         box.removeAllViews();
-        Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
-        all.addAll(store.groupCounts().keySet());
+        Set<String> all = new LinkedHashSet<String>(store.allGroups());
         all.add(group);
         for (final String g : all) {
             TextView t = Ui.chip(this, Groups.emoji(g) + " " + g, g.equals(group));
@@ -177,8 +176,7 @@ public final class SaveActivity extends Activity {
         String g = typed.trim().replaceAll("\\s+", " ");
         if (g.isEmpty()) return;
         // "travel" and "Travel" are the same group.
-        Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
-        all.addAll(store.groupCounts().keySet());
+        Set<String> all = new LinkedHashSet<String>(store.allGroups());
         for (String old : all) if (old.equalsIgnoreCase(g)) { pick(old); return; }
         pick(g.length() > 30 ? g.substring(0, 30) : g);
     }

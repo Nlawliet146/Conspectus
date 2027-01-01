@@ -22,6 +22,7 @@ import android.widget.Toast;
 import app.conspectus.R;
 import app.conspectus.capture.SaveActivity;
 import app.conspectus.lookup.LookupJob;
+import app.conspectus.reels.GroupSummary;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettingsActivity;
@@ -29,7 +30,6 @@ import app.conspectus.sorting.Groups;
 import app.conspectus.ui.Ui;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public final class MainActivity extends Activity {
     private static final String INSTAGRAM = "com.instagram.android";
@@ -72,15 +72,16 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putString("group", group); }
 
     private void refresh() {
-        Map<String, Integer> counts = store.groupCounts();
-        if (group != null && !counts.containsKey(group)) group = null;
+        List<GroupSummary> groups = store.groups();
+        boolean stillThere = false;
+        for (GroupSummary g : groups) if (g.name.equals(group)) stillThere = true;
+        if (!stillThere) group = null;
         LinearLayout chips = findViewById(R.id.chips);
         chips.removeAllViews();
         int total = 0;
-        for (int n : counts.values()) total += n;
+        for (GroupSummary g : groups) total += g.count;
         addChip(chips, getString(R.string.all) + "  " + total, null);
-        for (Map.Entry<String, Integer> g : counts.entrySet())
-            addChip(chips, Groups.emoji(g.getKey()) + " " + g.getKey() + "  " + g.getValue(), g.getKey());
+        for (GroupSummary g : groups) addChip(chips, Groups.emoji(g.name) + " " + g.name + "  " + g.count, g.name);
         findViewById(R.id.chipScroll).setVisibility(total == 0 ? View.GONE : View.VISIBLE);
 
         reels = store.find(group, search.getText().toString());

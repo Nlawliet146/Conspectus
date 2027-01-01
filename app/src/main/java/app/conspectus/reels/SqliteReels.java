@@ -9,7 +9,6 @@ import app.conspectus.sorting.Groups;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +90,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     /** Every group a reel can go to: the built-in ones and the user's own. */
     public List<String> allGroups() {
         Set<String> all = new LinkedHashSet<String>(Groups.builtIn());
-        all.addAll(groupCounts().keySet());
+        for (GroupSummary g : groups()) all.add(g.name);
         return new ArrayList<String>(all);
     }
 
@@ -135,11 +134,12 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return out;
     }
 
-    /** Groups in use with how many reels each holds, biggest first. */
-    public Map<String, Integer> groupCounts() {
-        Map<String, Integer> out = new LinkedHashMap<String, Integer>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT grp, COUNT(*) FROM reels GROUP BY grp ORDER BY COUNT(*) DESC, grp", null);
-        try { while (c.moveToNext()) out.put(c.getString(0), c.getInt(1)); } finally { c.close(); }
+    /** Groups in use. Most reels first, and for a tie the group with the newest reel. */
+    public List<GroupSummary> groups() {
+        List<GroupSummary> out = new ArrayList<GroupSummary>();
+        // With MAX(), SQLite takes the other plain columns, here the name, from that same newest row.
+        Cursor c = getReadableDatabase().rawQuery("SELECT grp, COUNT(*), SUM(doubtful), name, MAX(saved_at) AS newest FROM reels GROUP BY grp ORDER BY COUNT(*) DESC, newest DESC", null);
+        try { while (c.moveToNext()) out.add(new GroupSummary(c.getString(0), c.getInt(1), c.getInt(2), c.getString(3))); } finally { c.close(); }
         return out;
     }
 
