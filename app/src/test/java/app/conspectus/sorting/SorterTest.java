@@ -36,7 +36,11 @@ public class SorterTest {
     }
     @Test public void learnsFromCorrections() {
         Map<String, Map<String, Integer>> l = new HashMap<>();
+        l.put("zumba", Collections.singletonMap("Evening class", 1));
+        assertEquals("Evening class", Sorter.guess("zumba steps", l).group);
         l.put("momos", Collections.singletonMap("Street food", 1));
+        assertEquals("Food", Sorter.guess("momos stall", l).group);
+        l.put("momos", Collections.singletonMap("Street food", 2));
         assertEquals("Street food", Sorter.guess("momos stall", l).group);
     }
     @Test public void captionTextBeatsStuffedHashtags() {

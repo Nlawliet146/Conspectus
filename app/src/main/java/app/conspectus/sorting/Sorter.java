@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 /** Picks a group and a short name from a few words, on the phone, with word lists. */
 public final class Sorter {
     private static final int MAX_NAME_WORDS = 5, MAX_TAGS = 6, CAPTION_WORDS = 12, CAPTION_NAME_WORDS = 4;
-    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, LEARNED_SCORE = 4, MAX_LEARNED_VOTES = 3;
+    private static final int HASHTAG_SCORE = 1, PLACE_SCORE = 2, GROUP_WORD_SCORE = 3, LEARNED_SCORE = 4, RELEARNED_SCORE = 2, MAX_LEARNED_VOTES = 3;
     /** People mark where a reel was filmed with this emoji. */
     private static final String PIN = "\uD83D\uDCCD";
     private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
@@ -39,9 +39,10 @@ public final class Sorter {
             if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", said ? PLACE_SCORE : HASHTAG_SCORE); }
             String g = Groups.WORD_GROUP.get(w);
             if (g != null) add(score, g, said ? GROUP_WORD_SCORE : HASHTAG_SCORE);
+            // One moved reel must not turn every "dance" reel into travel, so known words take two corrections.
             Map<String, Integer> votes = learned == null ? null : learned.get(w);
             if (votes != null) for (Map.Entry<String, Integer> v : votes.entrySet())
-                add(score, v.getKey(), LEARNED_SCORE * Math.min(MAX_LEARNED_VOTES, v.getValue()));
+                add(score, v.getKey(), (g == null ? LEARNED_SCORE : RELEARNED_SCORE) * Math.min(MAX_LEARNED_VOTES, v.getValue()));
         }
         if (place && text.contains(PIN)) add(score, "Travel", PLACE_SCORE);
         String best = Groups.UNSORTED;
