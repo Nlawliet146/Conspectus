@@ -3,8 +3,10 @@ package app.conspectus;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import app.conspectus.backup.BackupJob;
 import app.conspectus.capture.ShareActivity;
 import app.conspectus.lookup.LookupJob;
+import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
 
 /** Knows whether the user is looking at the app right now. */
@@ -13,7 +15,11 @@ public final class ConspectusApp extends Application implements Application.Acti
 
     public static boolean onScreen() { return visible > 0; }
 
-    @Override public void onCreate() { super.onCreate(); registerActivityLifecycleCallbacks(this); }
+    @Override public void onCreate() {
+        super.onCreate();
+        registerActivityLifecycleCallbacks(this);
+        SqliteReels.get(this).onChange(() -> BackupJob.soon(this));
+    }
 
     // The share step shows nothing, so the user is still in Instagram.
     @Override public void onActivityStarted(Activity a) {

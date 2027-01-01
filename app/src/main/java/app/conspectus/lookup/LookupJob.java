@@ -6,7 +6,6 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -57,7 +56,7 @@ public final class LookupJob extends JobService {
         JobScheduler s = c.getSystemService(JobScheduler.class);
         if (s.getPendingJob(JOB) != null) return;
         JobInfo.Builder b = new JobInfo.Builder(JOB, new ComponentName(c, LookupJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
-        if (Build.VERSION.SDK_INT >= 31) b.setExpedited(true);
+        b.setExpedited(true);
         s.schedule(b.build());
     }
 

@@ -7,28 +7,33 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import app.conspectus.sorting.Groups;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** Everything is kept in one small database inside the app. */
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
     private static final int MAX_GROUP_NAME = 30;
     private static SqliteReels instance;
     private final Context app;
+    private volatile Runnable changed = () -> {};
 
     public static synchronized SqliteReels get(Context c) {
         if (instance == null) instance = new SqliteReels(c.getApplicationContext());
         return instance;
     }
 
-    private SqliteReels(Context c) { super(c, "reels.db", null, 2); app = c; }
+    private SqliteReels(Context c) { super(c, "reels.db", null, 3); app = c; }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE TABLE reels(id INTEGER PRIMARY KEY, url TEXT UNIQUE, video TEXT, picture TEXT, name TEXT NOT NULL, grp TEXT NOT NULL, note TEXT NOT NULL, tags TEXT NOT NULL, cover_text TEXT NOT NULL, doubtful INTEGER NOT NULL, tries INTEGER NOT NULL, saved_at INTEGER NOT NULL, ai_later INTEGER NOT NULL DEFAULT 0, edited_at INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE learned(word TEXT NOT NULL, grp TEXT NOT NULL, votes INTEGER NOT NULL, PRIMARY KEY(word, grp))");
         createGroups(db);
     }
@@ -40,6 +45,57 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
             db.execSQL("ALTER TABLE reels ADD COLUMN ai_later INTEGER NOT NULL DEFAULT 0");
             createGroups(db);
         }
+        if (from < 3) db.execSQL("ALTER TABLE reels ADD COLUMN edited_at INTEGER NOT NULL DEFAULT 0");
+    }
+
+    /** Called, on any thread, after the library changed. */
+    public void onChange(Runnable r) { changed = r; }
+
+    /** Everything a backup keeps. Reels without a link are only a video file, which a backup leaves out. */
+    public Saved toSave() {
+        Saved s = new Saved();
+        s.reels.addAll(query("url IS NOT NULL", null));
+        s.groups.addAll(ownGroups());
+        s.learned.putAll(learned());
+        return s;
+    }
+
+    /**
+     * Adds a backup, all of it or nothing.
+     * @param withoutCover gets the reels that could use the cover from the backup, by their place in it
+     * @return how many reels were added
+     */
+    public int restore(Saved s, Map<Integer, Reel> withoutCover) {
+        SQLiteDatabase db = getWritableDatabase();
+        int added = 0;
+        db.beginTransaction();
+        try {
+            for (int i = 0; i < s.reels.size(); i++) {
+                Reel saved = s.reels.get(i), mine = byUrl(saved.url);
+                if (mine == null) added++;
+                else if (mine.olderThan(saved)) { saved.id = mine.id; saved.video = mine.video; saved.picture = mine.picture; }
+                else continue;
+                save(saved);
+                if (saved.picture == null) withoutCover.put(i, saved);
+            }
+            for (String g : s.groups) addGroup(g);
+            for (Map.Entry<String, Map<String, Integer>> w : s.learned.entrySet()) for (Map.Entry<String, Integer> g : w.getValue().entrySet()) {
+                db.execSQL("INSERT OR IGNORE INTO learned VALUES(?,?,0)", new Object[]{w.getKey(), g.getKey()});
+                // The higher count, not the sum: restoring twice must not make a word count twice.
+                db.execSQL("UPDATE learned SET votes=MAX(votes,?) WHERE word=? AND grp=?", new Object[]{g.getValue(), w.getKey(), g.getKey()});
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        return added;
+    }
+
+    /** Sets only the picture, so nothing that happened to the reel meanwhile is lost. */
+    public void addPicture(Reel r, byte[] jpeg) throws IOException {
+        String name = UUID.randomUUID() + ".jpg";
+        try (OutputStream out = new FileOutputStream(pictureFile(name))) { out.write(jpeg); }
+        ContentValues v = new ContentValues();
+        v.put("picture", name);
+        if (getWritableDatabase().update("reels", v, "id=? AND picture IS NULL", new String[]{"" + r.id}) == 0) pictureFile(name).delete();
     }
 
     public File videoFile(String name) { return file("videos", name); }
@@ -54,10 +110,13 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         if (r.savedAt == 0) r.savedAt = System.currentTimeMillis();
         if (r.id == 0) r.id = getWritableDatabase().insertOrThrow("reels", null, row(r));
         else getWritableDatabase().update("reels", row(r), "id=?", new String[]{"" + r.id});
+        changed.run();
     }
 
     @Override public boolean saveIfWaiting(Reel r) {
-        return 0 < getWritableDatabase().update("reels", row(r), "id=? AND tries>=0", new String[]{"" + r.id});
+        boolean saved = 0 < getWritableDatabase().update("reels", row(r), "id=? AND tries>=0", new String[]{"" + r.id});
+        if (saved) changed.run();
+        return saved;
     }
 
     @Override public void saveAndLearn(Reel r, Set<String> words) {
@@ -76,13 +135,14 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
     private static ContentValues row(Reel r) {
         ContentValues v = new ContentValues();
         v.put("url", r.url); v.put("video", r.video); v.put("picture", r.picture); v.put("name", r.name); v.put("grp", r.group);
-        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("cover_text", r.coverText); v.put("doubtful", r.check ? 1 : 0); v.put("ai_later", r.askAiLater ? 1 : 0); v.put("saved_at", r.savedAt);
+        v.put("note", r.note); v.put("tags", r.tags); v.put("tries", r.tries); v.put("cover_text", r.coverText); v.put("doubtful", r.check ? 1 : 0); v.put("ai_later", r.askAiLater ? 1 : 0); v.put("saved_at", r.savedAt); v.put("edited_at", r.editedAt);
         return v;
     }
 
     public void delete(Reel r) {
         getWritableDatabase().delete("reels", "id=?", new String[]{"" + r.id});
         deleteFiles(r.video, r.picture);
+        changed.run();
     }
     /** Either may be null. */
     public void deleteFiles(String video, String picture) {
@@ -136,13 +196,13 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
 
     private List<Reel> query(String where, String[] args) {
         List<Reel> out = new ArrayList<Reel>();
-        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later"}, where, args, null, null, "saved_at DESC, id DESC");
+        Cursor c = getReadableDatabase().query("reels", new String[]{"id", "url", "video", "name", "grp", "note", "saved_at", "tags", "tries", "picture", "cover_text", "doubtful", "ai_later", "edited_at"}, where, args, null, null, "saved_at DESC, id DESC");
         try {
             while (c.moveToNext()) {
                 Reel r = new Reel();
                 r.id = c.getLong(0); r.url = c.getString(1); r.video = c.getString(2); r.name = c.getString(3);
                 r.group = c.getString(4); r.note = c.getString(5); r.savedAt = c.getLong(6); r.tags = c.getString(7); r.tries = c.getInt(8);
-                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0; r.askAiLater = c.getInt(12) != 0;
+                r.picture = c.getString(9); r.coverText = c.getString(10); r.check = c.getInt(11) != 0; r.askAiLater = c.getInt(12) != 0; r.editedAt = c.getLong(13);
                 out.add(r);
             }
         } finally { c.close(); }

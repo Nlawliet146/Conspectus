@@ -18,6 +18,7 @@ public final class Reel {
     /** The clues disagree or look like spam, so the user should have a look. */
     public boolean check;
     public long savedAt;
+    public long editedAt; // 0 when the user never edited it
     /** Sorted by the phone only because the AI did not answer, so the AI should still have a look. */
     boolean askAiLater;
     /** How often reading the caption was tried, or NO_LOOKUP when there is nothing left to read. */
@@ -27,7 +28,9 @@ public final class Reel {
     public boolean waiting() { return url != null && tries >= 0 && tries < MAX_TRIES; }
     /** True when there is no further try after this one. */
     public boolean lastTry() { return tries >= MAX_TRIES - 1; }
-    void wantCaption() { tries = 0; }
+    public void wantCaption() { tries = 0; }
     void lookupFailed() { tries++; }
+    /** Whether the same reel from a backup should replace this one. */
+    boolean olderThan(Reel saved) { return saved.editedAt > editedAt; }
     void noCaptionNeeded() { tries = NO_LOOKUP; }
 }

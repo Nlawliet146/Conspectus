@@ -1,0 +1,12 @@
+# 4. Back up to a file the user chooses
+
+**Asked for by the owner, 2 January 2027, for moving to a new phone. No Google project, so no Google sign-in.**
+
+- The user picks the place with Android's own file picker, which offers Google Drive when the Drive app is installed.
+- The file is a zip: `library.json` (reels, own groups, learned words, with a version number) and the small covers.
+  The Gemini key and shared video files are left out.
+- The app rewrites the file about 15 minutes after a change, if its storage allows that. If not, the app says so.
+- Restoring adds to what is on the phone. For a reel on both, the one the user edited last wins. A file that is damaged or
+  not ours is refused before anything changes.
+- A reel deleted on this phone comes back if an older backup is restored. Recording deletions was not worth it.
+- Android's built-in backup stays on as an extra.
