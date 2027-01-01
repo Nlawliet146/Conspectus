@@ -4,14 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.icu.text.CompactDecimalFormat;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.reels.GroupSummary;
 import app.conspectus.sorting.Groups;
 import app.conspectus.ui.GroupColors;
-import app.conspectus.ui.Ui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,16 +22,6 @@ final class GroupTiles {
         List<GroupSummary> out = new ArrayList<>(bySize);
         for (GroupSummary g : bySize) if (g.name.equals(Groups.UNSORTED)) { out.remove(g); out.add(Math.min(1, out.size()), g); }
         return out;
-    }
-
-    static View inflate(Activity a, ViewGroup parent) {
-        View tile = a.getLayoutInflater().inflate(R.layout.tile, parent, false);
-        if (!Ui.largeText(a)) return tile;
-        // The number goes under the name, which would have no room beside it.
-        ((LinearLayout) tile.findViewById(R.id.tileHeading)).setOrientation(LinearLayout.VERTICAL);
-        tile.findViewById(R.id.name).getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
-        ((LinearLayout.LayoutParams) tile.findViewById(R.id.count).getLayoutParams()).setMarginStart(0);
-        return tile;
     }
 
     static void show(Activity a, View tile, GroupSummary g, boolean big) {

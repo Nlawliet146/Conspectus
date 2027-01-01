@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Internet is used for reading the public caption and cover of a reel the user shared,
      and, only if the user connected one, asking their own AI about it. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Only to say that the daily free AI limit is used up. Asked for when an AI is connected. -->
@@ -43,6 +43,10 @@
         </activity>
         <activity android:name=".settings.SettingsActivity" android:exported="false" />
         <activity android:name=".settings.AiSettingsActivity" android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".tutorial.TutorialActivity" android:exported="false" />
+        <!-- Sideways there is no room for both the lit part and the hint. -->
+        <activity android:name=".tutorial.LessonActivity" android:exported="false" android:screenOrientation="portrait" tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".library.WelcomeActivity" android:exported="false" />
         <activity android:name=".library.GroupsActivity" android:exported="false"

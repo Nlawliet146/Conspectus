@@ -18,8 +18,12 @@ public final class GroupColors {
     public static int tint(Context c, String group) { return color(c, R.array.group_tints, group); }
     public static int fill(Context c, String group) { return color(c, R.array.group_fills, group); }
 
-    public static Drawable row(Context c, String group) { return new FadingFill(fill(c, group), c.getColor(R.color.bg), ROW_ANGLE, Ui.dp(c, ROW_RADIUS)); }
-    public static Drawable tile(Context c, String group) { return new FadingFill(fill(c, group), c.getColor(R.color.bg), TILE_ANGLE, Ui.dp(c, TILE_RADIUS)); }
+    public static Drawable row(Context c, String group) { return rowOf(c, fill(c, group)); }
+    public static Drawable tile(Context c, String group) { return tileOf(c, fill(c, group)); }
+
+    /** For a fill that no saved group has, such as in the tutorial. */
+    public static Drawable rowOf(Context c, int fill) { return new FadingFill(fill, c.getColor(R.color.bg), ROW_ANGLE, Ui.dp(c, ROW_RADIUS)); }
+    public static Drawable tileOf(Context c, int fill) { return new FadingFill(fill, c.getColor(R.color.bg), TILE_ANGLE, Ui.dp(c, TILE_RADIUS)); }
 
     /** A renamed group keeps its colour. One that became part of another group gets that group's colour. */
     public static void renamed(Context c, String from, String to) {

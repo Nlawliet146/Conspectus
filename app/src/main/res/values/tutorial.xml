@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="practiceTile" type="id"/>
+    <item name="practiceChip" type="id"/>
+    <item name="practiceReels" type="id"/>
+    <string name="tutorial">Tutorial</string>
+    <string name="tutorial_about">Pick one topic, or play them all.</string>
+    <string name="tutorial_intro">Tap the topic you want. It uses practice reels, so your own stay as they are.</string>
+    <string name="tutorial_finished">That was everything. Come back to any topic when you need it.</string>
+    <string name="tutorial_all">Play all</string>
+    <string name="lesson_play">Play</string>
+    <string name="lesson_done">Done</string>
+    <string name="lesson_next">Next</string>
+    <string name="lesson_skip">Skip this</string>
+    <string name="lesson_close">Close the tutorial</string>
+    <string name="lesson_progress">%1$d of %2$d</string>
+    <string name="lesson_share">Share a reel</string>
+    <string name="lesson_share_about">Save a reel straight from Instagram</string>
+    <string name="lesson_share_1">In Instagram, tap the share arrow.</string>
+    <string name="lesson_share_2">Tap Share to…</string>
+    <string name="lesson_share_3">Tap Conspectus.</string>
+    <string name="lesson_share_4">Saved and named. No group fitted yet, so the app made one: Travel.</string>
+    <string name="lesson_link">Paste a link</string>
+    <string name="lesson_link_about">Save a reel from a copied link</string>
+    <string name="lesson_link_1">Tap the box to paste the link.</string>
+    <string name="lesson_link_2">Tap Save.</string>
+    <string name="lesson_link_3">Saved in Travel too. The app uses a group again when it fits.</string>
+    <string name="lesson_group">Open a group</string>
+    <string name="lesson_group_about">See reels on the same topic together</string>
+    <string name="lesson_group_1">Tap Travel.</string>
+    <string name="lesson_group_2">All your travel reels, newest first.</string>
+    <string name="lesson_fix">Fix a reel</string>
+    <string name="lesson_fix_about">What Check means, and how to change a group</string>
+    <string name="lesson_fix_1">Check means the app was not sure. Tap Edit.</string>
+    <string name="lesson_fix_2">This reel is about food. Tap Food.</string>
+    <string name="lesson_fix_3">Tap Save changes.</string>
+    <string name="lesson_fix_4">It is in Food now. You can change the name and tags the same way.</string>
+    <string name="lesson_search">Search</string>
+    <string name="lesson_search_about">Find a reel when you forgot its name</string>
+    <string name="lesson_search_word" translatable="false">snow</string>
+    <string name="lesson_search_1">Tap the box and type snow.</string>
+    <string name="lesson_search_2">Found by its tag. Names, groups and notes work too.</string>
+    <string name="lesson_open">Open a reel</string>
+    <string name="lesson_open_about">Watch it again in Instagram</string>
+    <string name="lesson_open_1">Tap the reel, not Edit.</string>
+    <string name="lesson_open_2">It opens in Instagram.</string>
+    <string name="lesson_backup">Back up your reels</string>
+    <string name="lesson_backup_about">Keep a copy in case you lose your phone</string>
+    <string name="lesson_backup_1">Tap Settings.</string>
+    <string name="lesson_backup_2">Tap Back up now.</string>
+    <string name="lesson_backup_3">Backed up. The first time, you also choose where to keep the file. After that the app updates it by itself. Restore brings your reels back.</string>
+    <string name="share_arrow">Share arrow</string>
+    <string name="share_menu">Share this reel</string>
+    <string name="share_app_menu">Share to an app</string>
+    <string name="share_friend">A friend</string>
+    <string name="share_story">Your story</string>
+    <string name="share_copy">Copy link</string>
+    <string name="share_to">Share to…</string>
+    <string name="share_messages">Messages</string>
+    <string name="share_mail">Mail</string>
+    <string name="share_notes">Notes</string>
+    <string name="practice_reel">Practice reel</string>
+    <string name="practice_author">hills.and.trains</string>
+    <string name="practice_caption">Shimla in winter. We took the toy train up and woke to snow. #shimla #snow #hills</string>
+    <string name="practice_link" translatable="false">https://www.instagram.com/reel/practice</string>
+    <string name="practice_travel">Travel</string>
+    <string name="practice_food">Food</string>
+    <string name="practice_anime">Anime</string>
+    <string name="practice_meme">Meme</string>
+    <string name="practice_fitness">Fitness</string>
+    <string name="practice_shimla">Shimla trip</string>
+    <string name="practice_shimla_tags">shimla snow hills</string>
+    <string name="practice_momos">Best momos in Manali</string>
+    <string name="practice_momos_tags">momos manali cafe</string>
+    <string name="practice_luffy">Luffy and the straw hat</string>
+    <string name="practice_cat">Cat hates Mondays</string>
+    <string name="practice_yoga">Ten minute yoga</string>
+    <string name="practice_paneer">Butter paneer</string>
+</resources>

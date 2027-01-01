@@ -29,6 +29,7 @@ public final class GroupNameDialog {
         FrameLayout box = new FrameLayout(a);
         box.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), 0);
         box.addView(name);
+        Ui.wrapTyping(box);
         AlertDialog d = builder.setView(box)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(ok, (dialog, which) -> typed.accept(name.getText().toString()))

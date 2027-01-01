@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 
 @RunWith(RobolectricTestRunner.class)
@@ -197,6 +198,14 @@ public class HomeScreenTest {
         RuntimeEnvironment.setFontScale(1.3f);
         save("Travel", "Shimla");
         assertEquals(1, ((ListView) home().findViewById(R.id.list)).getHeaderViewsCount());
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void aLongLinkWrapsInsteadOfScrollingSideways() {
+        EditText link = home().findViewById(R.id.link);
+        link.setText(LINK + "DAbc_12-x/?igsh=MWx0dGV4dA==");
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(link.getLineCount() > 1);
+        assertFalse(link.canScrollHorizontally(1));
     }
 
     @Test public void toSortIsLastSoItsColourIsNeverBorrowed() {

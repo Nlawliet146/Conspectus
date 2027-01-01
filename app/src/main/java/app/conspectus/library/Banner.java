@@ -40,6 +40,9 @@ public final class Banner extends FrameLayout {
         frost();
     }
 
+    /** The link box may have grown, and the frosted part has its shape. */
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) { super.onLayout(changed, l, t, r, b); invalidate(); }
+
     @Override protected void onDraw(Canvas c) {
         c.drawBitmap(strips, 0, 0, null);
         View box = findViewById(R.id.linkBox);

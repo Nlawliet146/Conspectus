@@ -61,7 +61,7 @@ public final class GroupsActivity extends Activity {
         @Override public long getItemId(int i) { return i; }
         @Override public View getView(int i, View v, ViewGroup parent) {
             if (v == null) {
-                v = GroupTiles.inflate(GroupsActivity.this, parent);
+                v = Ui.tile(GroupsActivity.this, parent);
                 float scale = Math.max(1, getResources().getConfiguration().fontScale);
                 v.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(Ui.dp(GroupsActivity.this, TILE_HEIGHT_DP) * scale)));
             }
