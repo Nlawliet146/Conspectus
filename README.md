@@ -129,6 +129,7 @@ The reasons behind the main choices, and their limits:
 4. [Back up to a file the user chooses](docs/decisions/0004-backup-to-a-file.md)
 5. [The app makes the groups](docs/decisions/0005-groups-made-by-the-app.md)
 6. [What keeps saved reels safe](docs/decisions/0006-keeping-reels-safe.md)
+7. [How the app stays smooth on slow phones](docs/decisions/0007-smooth-on-slow-phones.md)
 
 ### Look
 
