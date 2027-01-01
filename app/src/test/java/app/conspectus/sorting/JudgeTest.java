@@ -16,6 +16,10 @@ public class JudgeTest {
         decides("Travel | Snow Shimla Trip", "Snow in Shimla", "Shimla in 2 days itinerary");
         decides("Travel | Snow Shimla Trip", "Snow in Shimla", "", "Mountain", "Lake");
     }
+    @Test public void aRealReelFromAtalTunnel() {
+        decides("Travel | Atal Himachal Traffic Tunnel", "A traffic jam turned into an unexpected dance party! Sometimes, the best memories happen when plans don't go as planned. \uD83D\uDCCD Atal Tunnel, Himachal Pradesh",
+            "POV: You're stuck in Atal\nTunnel?\nButit turns into a dance floor");
+    }
     @Test public void captionAlone() {
         decides("Travel | Snow Shimla Trip", "Snow in Shimla", "");
         decides("Travel | Snow Shimla Trip", "Snow in Shimla", "", "Food"); // one thing is too weak to object
