@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What differs on tablets. Their values are in values-sw600dp. -->
+<resources>
+    <bool name="tablet">false</bool>
+    <integer name="reel_columns">1</integer>
+    <integer name="group_columns">2</integer>
+</resources>

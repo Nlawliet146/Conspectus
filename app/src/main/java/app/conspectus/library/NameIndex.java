@@ -16,6 +16,7 @@ final class NameIndex {
     private static final String ON = "by_name";
     private static final int NONE = -1;
     private final ListView list;
+    private final ReelCards cards;
     private final LetterBar bar;
     private final View newestFirst;
     private final Runnable refresh;
@@ -23,8 +24,9 @@ final class NameIndex {
     private boolean on, useful;
     private int wanted = NONE; // a letter to go to once the list is sorted
 
-    /** @param refresh reads the reels again and ends in show() */
-    NameIndex(Activity a, Bundle state, Runnable refresh) {
+    /** @param cards what the list shows  @param refresh reads the reels again and ends in show() */
+    NameIndex(Activity a, ReelCards cards, Bundle state, Runnable refresh) {
+        this.cards = cards;
         list = a.findViewById(R.id.list); bar = a.findViewById(R.id.letters); newestFirst = a.findViewById(R.id.newestFirst);
         this.refresh = refresh;
         on = state != null && state.getBoolean(ON);
@@ -84,6 +86,6 @@ final class NameIndex {
         int place = shown.first(letter);
         if (place < 0) return; // its last reel has just gone
         list.smoothScrollBy(0, 0); // stops a list that is still rolling
-        list.setSelectionFromTop(list.getHeaderViewsCount() + place, list.getVerticalFadingEdgeLength()); // below where the list fades
+        list.setSelectionFromTop(list.getHeaderViewsCount() + cards.row(place), list.getVerticalFadingEdgeLength()); // below where the list fades
     }
 }

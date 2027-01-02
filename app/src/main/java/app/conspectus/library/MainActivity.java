@@ -74,7 +74,7 @@ public final class MainActivity extends Activity {
         link = top.findViewById(R.id.link); search = top.findViewById(R.id.search);
         linkMessage = top.findViewById(R.id.linkMessage);
         mosaic = top.findViewById(R.id.mosaic);
-        index = new NameIndex(this, state, this::refresh);
+        index = new NameIndex(this, cards, state, this::refresh);
         // In the middle it would run into Settings.
         if (Ui.largeText(this)) ((FrameLayout.LayoutParams) findViewById(R.id.appName).getLayoutParams()).gravity = Gravity.START | Gravity.CENTER_VERTICAL;
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));

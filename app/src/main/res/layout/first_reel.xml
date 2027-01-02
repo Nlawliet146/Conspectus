@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/firstReel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+<app.conspectus.ui.CenteredColumn xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/firstReel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
     android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:visibility="gone">
     <TextView style="@style/Tall.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="@string/first_title" android:accessibilityHeading="true"/>
     <LinearLayout style="@style/Step" android:background="@drawable/step_1">
@@ -17,4 +17,4 @@
     <TextView android:id="@+id/instagram" style="@style/Tall.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="10dp" android:text="@string/open_instagram"/>
     <TextView android:id="@+id/practise" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="4dp" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="@string/practise"/>
     <TextView android:id="@+id/restore" style="@style/Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="@string/restore_reels"/>
-</LinearLayout>
+</app.conspectus.ui.CenteredColumn>

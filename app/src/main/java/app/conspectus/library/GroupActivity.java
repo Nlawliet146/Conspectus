@@ -37,7 +37,7 @@ public final class GroupActivity extends Activity {
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextChange(this::refresh));
         ((ListView) findViewById(R.id.list)).setAdapter(cards);
-        index = new NameIndex(this, state, this::refresh);
+        index = new NameIndex(this, cards, state, this::refresh);
         showName();
         naming = GroupNameDialog.toEdit(this, () -> group, this::rename, this::askDelete);
         showEdit();

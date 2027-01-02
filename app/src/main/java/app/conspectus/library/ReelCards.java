@@ -10,6 +10,7 @@ import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.capture.SaveActivity;
 import app.conspectus.reels.ListedReel;
+import app.conspectus.ui.CardRow;
 import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.Ui;
 import java.util.ArrayList;
@@ -20,24 +21,45 @@ final class ReelCards extends BaseAdapter {
     private static final int HEIGHT_DP = 64, GROUP_HEIGHT_DP = 72;
     private final Activity activity;
     private final boolean inGroup;
+    private int columns = 1;
     private List<ListedReel> reels = new ArrayList<>();
 
     /** @param inGroup true when the screen already names the group, so that cards show tags instead */
     ReelCards(Activity activity, boolean inGroup) { this.activity = activity; this.inGroup = inGroup; }
 
-    void show(List<ListedReel> reels) { this.reels = reels; notifyDataSetChanged(); }
+    void show(List<ListedReel> reels) {
+        this.reels = reels;
+        columns = CardRow.columns(activity); // not known yet when the screen is constructed
+        notifyDataSetChanged();
+    }
 
-    @Override public int getCount() { return reels.size(); }
-    @Override public Object getItem(int i) { return reels.get(i); }
-    @Override public long getItemId(int i) { return reels.get(i).id; }
+    /** The row with the reel at this place in the order. */
+    int row(int place) { return place / columns; }
+
+    @Override public int getCount() { return (reels.size() + columns - 1) / columns; }
+    /** The first reel of the row. */
+    @Override public ListedReel getItem(int i) { return reels.get(i * columns); }
+    @Override public long getItemId(int i) { return getItem(i).id; }
 
     @Override public View getView(int i, View v, ViewGroup parent) {
-        if (v == null) {
-            v = activity.getLayoutInflater().inflate(R.layout.row, parent, false);
-            v.findViewById(R.id.card).setClipToOutline(true); // keeps the touch ripple inside the round corners
-            v.findViewById(R.id.card).setMinimumHeight(Ui.dp(activity, inGroup ? GROUP_HEIGHT_DP : HEIGHT_DP));
+        CardRow row = v == null ? newRow() : (CardRow) v;
+        int first = i * columns, cards = Math.min(columns, reels.size() - first);
+        for (int c = 0; c < cards; c++) fill(row.getChildAt(c), reels.get(first + c));
+        row.use(cards);
+        return row;
+    }
+
+    private CardRow newRow() {
+        CardRow row = new CardRow(activity);
+        for (int c = 0; c < row.getChildCount(); c++) {
+            View card = row.getChildAt(c).findViewById(R.id.card);
+            card.setClipToOutline(true); // keeps the touch ripple inside the round corners
+            card.setMinimumHeight(Ui.dp(activity, inGroup ? GROUP_HEIGHT_DP : HEIGHT_DP));
         }
-        ListedReel r = reels.get(i);
+        return row;
+    }
+
+    private void fill(View v, ListedReel r) {
         color(v, r.group);
         ((TextView) v.findViewById(R.id.name)).setText(r.name);
         TextView group = v.findViewById(R.id.group);
@@ -51,7 +73,6 @@ final class ReelCards extends BaseAdapter {
         TextView edit = v.findViewById(R.id.edit);
         edit.setContentDescription(activity.getString(R.string.edit) + " " + r.name);
         edit.setOnClickListener(b -> activity.startActivity(new Intent(activity, SaveActivity.class).putExtra(SaveActivity.REEL_ID, r.id)));
-        return v;
     }
 
     /** Skipped when a card that scrolled away had the same colours, because making them takes the most time. */
