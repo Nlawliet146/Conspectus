@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,6 +47,11 @@ public class LetterBarTest {
         for (char c = 'B'; c <= 'Z'; c++) touch(bar, MotionEvent.ACTION_MOVE, c);
         touch(bar, MotionEvent.ACTION_UP, 'Z');
         assertEquals(Arrays.asList("B", "M", "S"), picked);
+    }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp") public void onATabletItStaysWithinReach() {
+        bar.measure(View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(48, View.MeasureSpec.EXACTLY));
+        assertEquals(560, bar.getMeasuredWidth());
     }
 
     @Test public void withoutNamesNothingHappens() {

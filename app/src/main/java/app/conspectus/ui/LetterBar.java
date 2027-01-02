@@ -21,7 +21,7 @@ import java.util.function.IntConsumer;
 
 /** A strip with every letter, to tap or to slide along. Letters that no name starts with are faint, and lead to the next one that has names. */
 public final class LetterBar extends View {
-    private static final int NONE = -1, MAX_TEXT_DP = 17, BUBBLE_DP = 60, BUBBLE_TEXT_DP = 32, BUBBLE_GAP_DP = 10;
+    private static final int NONE = -1, MAX_TEXT_DP = 17, MAX_WIDTH_DP = 560, BUBBLE_DP = 60, BUBBLE_TEXT_DP = 32, BUBBLE_GAP_DP = 10;
     private static final float TEXT_PER_CELL = 1.25f; // the letters are narrow
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int ink, faint, accent;
@@ -48,6 +48,12 @@ public final class LetterBar extends View {
 
     /** @param present for each of the Letters, whether a name starts with it */
     public void show(boolean[] present) { this.present = present; invalidate(); }
+
+    /** On a tablet the letters stay close together, within reach of a thumb. */
+    @Override protected void onMeasure(int width, int height) {
+        int room = MeasureSpec.getSize(width), most = Ui.dp(getContext(), MAX_WIDTH_DP);
+        super.onMeasure(room > most ? MeasureSpec.makeMeasureSpec(most, MeasureSpec.EXACTLY) : width, height);
+    }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         paint.setTextSize(Math.min(Ui.dp(getContext(), MAX_TEXT_DP), cell() * TEXT_PER_CELL));

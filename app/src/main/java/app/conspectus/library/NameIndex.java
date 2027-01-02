@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.widget.ListView;
 import app.conspectus.R;
 import app.conspectus.reels.ListedReel;
@@ -19,7 +20,7 @@ final class NameIndex {
     private final View newestFirst;
     private final Runnable refresh;
     private ReelOrder shown;
-    private boolean on;
+    private boolean on, useful;
     private int wanted = NONE; // a letter to go to once the list is sorted
 
     /** @param refresh reads the reels again and ends in show() */
@@ -29,6 +30,7 @@ final class NameIndex {
         on = state != null && state.getBoolean(ON);
         bar.onPick(this::goTo);
         newestFirst.setOnClickListener(v -> leave());
+        list.getViewTreeObserver().addOnGlobalLayoutListener(this::showBar); // opening the keyboard changes the layout
     }
 
     void save(Bundle out) { out.putBoolean(ON, on); }
@@ -42,9 +44,17 @@ final class NameIndex {
         shown = order;
         if (order.byName && order.reels.isEmpty()) on = false; // nothing left to sort
         bar.show(order.letters());
-        bar.setVisibility(searching || order.reels.isEmpty() ? View.GONE : View.VISIBLE);
+        useful = !searching && !order.reels.isEmpty();
+        showBar();
         newestFirst.setVisibility(order.byName && on ? View.VISIBLE : View.GONE);
         if (order.byName && wanted != NONE) onceLaidOut(() -> { if (wanted != NONE) goTo(wanted); });
+    }
+
+    /** The keyboard leaves too little room for the letters, above all on a phone held sideways. */
+    private void showBar() {
+        WindowInsets window = list.getRootWindowInsets();
+        boolean typing = window != null && window.isVisible(WindowInsets.Type.ime());
+        bar.setVisibility(useful && !typing ? View.VISIBLE : View.GONE);
     }
 
     void leave() {
