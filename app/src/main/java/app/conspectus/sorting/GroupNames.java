@@ -74,8 +74,14 @@ public final class GroupNames {
     /** Only letters, digits and simple signs, because a name can come from an AI that read a stranger's caption. */
     public static String tidy(String typed) {
         String name = SPACES.matcher(NOT_IN_A_NAME.matcher(typed).replaceAll(" ")).replaceAll(" ").trim();
-        if (name.length() > MAX_LENGTH) name = name.substring(0, MAX_LENGTH).trim();
+        name = cut(name, MAX_LENGTH).trim();
         return name.isEmpty() ? "" : name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+    }
+
+    /** At most this long, without leaving half of an emoji or of another letter that takes two places. */
+    public static String cut(String s, int max) {
+        if (s.length() <= max) return s;
+        return s.substring(0, Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max);
     }
 
     static boolean same(String a, String b) { return key(a).equals(key(b)); }

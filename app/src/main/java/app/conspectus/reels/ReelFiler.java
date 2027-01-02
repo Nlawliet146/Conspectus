@@ -120,15 +120,14 @@ public final class ReelFiler {
         if (picture != null) r.picture = picture;
     }
 
-    private static String shorten(String s) { return cut(s, Reel.MAX_TEXT); }
-    private static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }
+    private static String shorten(String s) { return GroupNames.cut(s, Reel.MAX_TEXT); }
 
     /**
      * @param groupChosen the user picked the group, so its words are worth remembering
      * @param bare        the user filled in nothing but the link, so the caption is still wanted
      */
     public void saveEdited(Reel r, boolean groupChosen, boolean bare) {
-        r.name = cut(r.name, Reel.MAX_NAME);
+        r.name = GroupNames.cut(r.name, Reel.MAX_NAME);
         r.tags = shorten(r.tags);
         r.note = shorten(r.note);
         r.check = false; // the user has had a look

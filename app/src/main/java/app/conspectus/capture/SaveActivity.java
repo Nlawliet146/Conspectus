@@ -52,6 +52,7 @@ public final class SaveActivity extends Activity {
     private String openedName, openedTags, openedNote, openedGroup, openedLink;
     private EditText note, name, tags, link;
     private TextView status, save;
+    private GroupNameDialog naming;
     private String group = Groups.UNSORTED;
     private boolean groupPicked, nameTyped, tagsTyped, filling, copying, saved;
     private String newVideo, newPicture; // copied for this screen, not yet in the database
@@ -88,6 +89,7 @@ public final class SaveActivity extends Activity {
         }
         filling = false;
         showMode();
+        naming = GroupNameDialog.toAdd(this, this::addGroup);
         new SummarySection(this, reel).show();
         showGroups();
         if (fresh && reel.id == 0) suggest();
@@ -108,6 +110,7 @@ public final class SaveActivity extends Activity {
             note.requestFocus();
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        naming.restore(state);
     }
 
     private void readShare(Intent in) {
@@ -169,7 +172,7 @@ public final class SaveActivity extends Activity {
             box.addView(chip);
         }
         TextView add = Ui.chip(this, "+ " + getString(R.string.new_group), getColor(R.color.ink), getColor(R.color.surface), getColor(R.color.line));
-        add.setOnClickListener(v -> GroupNameDialog.add(this, this::addGroup));
+        add.setOnClickListener(v -> naming.show());
         box.addView(add);
     }
 
@@ -305,6 +308,7 @@ public final class SaveActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        naming.save(out);
         out.putLong("id", reel.id); out.putString("group", group); out.putString("newVideo", newVideo); out.putString("newPicture", newPicture);
         out.putString("openedName", openedName); out.putString("openedTags", openedTags); out.putString("openedNote", openedNote); out.putString("openedGroup", openedGroup); out.putString("openedLink", openedLink);
         out.putBoolean("tagsTyped", tagsTyped); out.putBoolean("groupPicked", groupPicked); out.putBoolean("nameTyped", nameTyped);
@@ -312,6 +316,7 @@ public final class SaveActivity extends Activity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        naming.close();
         if (isFinishing() && !saved) store.deleteFiles(newVideo, newPicture);
     }
 

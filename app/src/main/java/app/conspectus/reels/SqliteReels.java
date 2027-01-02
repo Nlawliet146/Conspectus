@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,6 +32,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SqliteReels extends SQLiteOpenHelper implements ReelRepository {
     private static SqliteReels instance;
     private static SQLiteDatabase lastSetAside;
+    /** SQLite refuses a question with about a thousand parts, and a pasted text can have more words than that. */
+    private static final int MAX_SEARCH_WORDS = 50;
     private static final String FILE = "reels.db", PREFS = "library", DAMAGED = "damaged", LINKS_DUE = "links_due", NEWEST_FIRST = "saved_at DESC, id DESC";
     private final Context app;
     /** Covers of entries that an upgrade joined into another. They go once the upgrade is final. */
@@ -379,13 +382,16 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         return l.isEmpty() ? null : l.get(0);
     }
 
-    /** Newest first. Every search word must appear in the name, group, tags, note or cover text. */
+    /** Newest first. Every search word must appear in the name, group, tags, note or cover text. Only the first words of a long text count. */
     public List<ListedReel> find(String group, String search) {
         StringBuilder w = new StringBuilder("1=1");
         List<String> args = new ArrayList<String>();
         if (group != null) { w.append(" AND grp=?"); args.add(group); }
-        for (String t : (search == null ? "" : search.trim()).split("\\s+")) {
+        Set<String> words = new LinkedHashSet<String>(Arrays.asList((search == null ? "" : search.trim()).split("\\s+")));
+        int used = 0;
+        for (String t : words) {
             if (t.isEmpty()) continue;
+            if (used++ == MAX_SEARCH_WORDS) break;
             w.append(" AND (name || ' ' || grp || ' ' || tags || ' ' || note || ' ' || cover_text || ' ' || summary) LIKE ? ESCAPE '\\'");
             args.add("%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }

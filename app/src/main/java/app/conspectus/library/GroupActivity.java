@@ -27,6 +27,7 @@ public final class GroupActivity extends Activity {
     private SqliteReels store;
     private String group;
     private EditText search;
+    private GroupNameDialog naming;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -38,12 +39,16 @@ public final class GroupActivity extends Activity {
         search.addTextChangedListener(new TextChange(this::refresh));
         ((ListView) findViewById(R.id.list)).setAdapter(cards);
         showName();
+        naming = GroupNameDialog.toEdit(this, () -> group, this::rename, this::askDelete);
         showEdit();
+        naming.restore(state);
     }
+
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); naming.save(out); }
 
     @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
-    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); }
+    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); naming.close(); }
 
     private void refresh() {
         String words = search.getText().toString().trim(), of = group;
@@ -79,7 +84,7 @@ public final class GroupActivity extends Activity {
         edit.setText(R.string.edit);
         edit.setContentDescription(getString(R.string.edit_group));
         edit.setVisibility(View.VISIBLE);
-        edit.setOnClickListener(v -> GroupNameDialog.edit(this, group, this::rename, this::askDelete));
+        edit.setOnClickListener(v -> naming.show());
     }
 
     private void rename(String typed) {
