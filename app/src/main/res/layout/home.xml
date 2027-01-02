@@ -7,4 +7,5 @@
     </FrameLayout>
     <FrameLayout android:id="@+id/pinnedTop" android:layout_width="match_parent" android:layout_height="wrap_content"/>
     <ListView android:id="@+id/list" style="@style/CardList" android:layout_height="0dp" android:layout_weight="1"/>
+    <include layout="@layout/letters"/>
 </LinearLayout>

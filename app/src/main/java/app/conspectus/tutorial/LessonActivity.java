@@ -12,6 +12,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 import app.conspectus.R;
+import app.conspectus.ui.LetterBar;
+import app.conspectus.ui.Letters;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
 import java.util.EnumSet;
@@ -58,15 +60,16 @@ public final class LessonActivity extends Activity {
 
     private void show() {
         Step step = lesson.step();
-        boolean tap = step.action == Step.Action.TAP, type = step.action == Step.Action.TYPE, read = step.action == Step.Action.READ;
+        boolean tap = step.action == Step.Action.TAP, type = step.action == Step.Action.TYPE, letter = step.action == Step.Action.LETTER, read = step.action == Step.Action.READ;
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(), 0);
         screens.show(step, stage);
         Ui.wrapTyping(stage);
         scrolled = false;
-        // Nothing on a practice screen works, except the field that the lesson asks to type in.
+        // Nothing on a practice screen works, except the field or the letters that the lesson asks to use.
         stage.setDescendantFocusability(type ? ViewGroup.FOCUS_BEFORE_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        stage.setImportantForAccessibility(type ? View.IMPORTANT_FOR_ACCESSIBILITY_YES : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        stage.setImportantForAccessibility(type || letter ? View.IMPORTANT_FOR_ACCESSIBILITY_YES : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         if (type) waitForWord(stage.findViewById(step.lit));
+        if (letter) waitForLetter(stage.findViewById(step.lit));
         spotlight.setContentDescription(tap ? getString(step.label) : null);
         spotlight.setOnClickListener(tap ? v -> next() : null);
         spotlight.setClickable(tap);
@@ -84,6 +87,11 @@ public final class LessonActivity extends Activity {
     private void waitForWord(EditText field) {
         String word = getString(R.string.lesson_search_word);
         field.addTextChangedListener(new TextChange(() -> { if (field.getText().toString().trim().equalsIgnoreCase(word)) field.post(this::next); }));
+    }
+
+    private void waitForLetter(LetterBar bar) {
+        int asked = Letters.of(getString(R.string.lesson_letters_word));
+        bar.onPick(letter -> { if (letter == asked) { bar.onPick(more -> {}); bar.post(this::next); } });
     }
 
     /** Lights up the step's part of the screen and puts the card where there is room, below it if possible. */
@@ -107,7 +115,8 @@ public final class LessonActivity extends Activity {
         // A part that leaves no room for the card is lit up to the card, or as a whole when the card must lie on it.
         if (top < area.bottom && !above && step.screen != Step.Screen.REEL && top - gap > area.top) area.bottom = Math.min(area.bottom, top - gap);
         card.setY(stage.getTop() + top); // the card is placed in the root, which has the status bar above the stage
-        spotlight.light(area, step.action == Step.Action.TAP, step.action == Step.Action.TYPE);
+        boolean letter = step.action == Step.Action.LETTER;
+        spotlight.light(area, letter || step.action == Step.Action.TAP, letter || step.action == Step.Action.TYPE);
     }
 
     /** Where the lit part is on the stage, with a little room around it. */

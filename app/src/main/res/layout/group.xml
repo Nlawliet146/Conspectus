@@ -3,8 +3,10 @@
     <include layout="@layout/bar"/>
     <EditText android:id="@+id/search" style="@style/Field" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="6dp" android:layout_marginBottom="14dp"
         android:inputType="text" android:imeOptions="actionSearch" android:singleLine="true"/>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+    <include android:id="@+id/byName" layout="@layout/list_heading" android:visibility="gone"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <ListView android:id="@+id/list" style="@style/CardList"/>
         <include layout="@layout/empty"/>
     </FrameLayout>
+    <include layout="@layout/letters"/>
 </LinearLayout>

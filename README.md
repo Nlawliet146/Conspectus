@@ -27,6 +27,7 @@ A reel about going to Shimla becomes **Shimla Trip** in **Travel**, without typi
 - **One tap to save.** Choose Conspectus in Instagram's share menu, or paste a reel link on the home screen.
 - **Sorted for you.** Every reel gets a name, a group and tags. The app makes the groups itself, and you can change anything.
 - **Search.** Look for words in the name, group, tags, caption, cover or summary. Tap a reel to open it again.
+- **A to Z.** Slide along the letters at the bottom of the screen to sort reels by name and go to a letter.
 - **No doubles.** A reel you already saved isn't saved again. The app tells you where it is.
 - **Honest about doubt.** Unsure reels are marked **Check**, and reels with no clear topic wait in **To sort**.
 - **Your own AI, if you want.** A free Google Gemini key makes sorting more accurate. Without one, the phone does it.

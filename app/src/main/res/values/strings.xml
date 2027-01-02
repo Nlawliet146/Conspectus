@@ -71,6 +71,9 @@
     <string name="save_link">Save</string>
     <string name="just_saved">Just saved</string>
     <string name="found">Found</string>
+    <string name="by_name">A to Z</string>
+    <string name="newest_first">Newest first</string>
+    <string name="letters">Go to a letter</string>
     <string name="discard_ask">Discard your changes?</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>

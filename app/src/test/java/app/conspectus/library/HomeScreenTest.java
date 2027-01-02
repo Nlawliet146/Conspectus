@@ -26,6 +26,7 @@ import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
 import app.conspectus.settings.AiSettingsActivity;
 import app.conspectus.sorting.Groups;
+import app.conspectus.ui.LetterBarTest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -146,6 +147,82 @@ public class HomeScreenTest {
         assertEquals(View.GONE, a.findViewById(R.id.mosaic).getVisibility());
         assertEquals("Shimla", text(card(a, 0), R.id.name));
         assertEquals(1, ((ListView) a.findViewById(R.id.list)).getAdapter().getCount());
+    }
+
+    private static List<String> names(Activity a) {
+        ListView l = a.findViewById(R.id.list);
+        List<String> out = new ArrayList<>();
+        for (int i = l.getHeaderViewsCount(); i < l.getAdapter().getCount(); i++) out.add(((ListedReel) l.getAdapter().getItem(i)).name);
+        return out;
+    }
+    private static void tapLetter(Activity a, char letter) { LetterBarTest.tap(a.findViewById(R.id.letters), letter); settle(); }
+
+    @Test public void aLetterSortsByNameAndNewestFirstGoesBack() {
+        for (String name : new String[]{"shimla", "Élan", "10 tips", "\uD83C\uDFD4 Manali", "Eggs", "दिल्ली"}) save("Travel", name);
+        MainActivity a = home();
+        List<String> newest = names(a);
+        tapLetter(a, 'M');
+        assertEquals(Arrays.asList("Eggs", "Élan", "\uD83C\uDFD4 Manali", "shimla", "10 tips", "दिल्ली"), names(a));
+        for (int hidden : new int[]{R.id.banner, R.id.mosaic}) assertEquals(View.GONE, a.findViewById(hidden).getVisibility());
+        a.findViewById(R.id.newestFirst).performClick();
+        settle();
+        assertEquals(newest, names(a));
+        assertEquals(View.VISIBLE, a.findViewById(R.id.mosaic).getVisibility());
+        tapLetter(a, 'E');
+        a.onBackPressed();
+        settle();
+        assertEquals(newest, names(a));
+        assertFalse(a.isFinishing());
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land") public void aLetterGoesToItsReelsOnAShortPhone() { aLetterGoesToItsReels(); }
+    @Test public void aLetterGoesToItsReels() {
+        for (int i = 0; i < 40; i++) for (String name : new String[]{"Zoo", "Momos", "Apples"}) save("Travel", name + i);
+        MainActivity a = home();
+        tapLetter(a, 'M');
+        assertTrue(topName(a).startsWith("Momos"));
+        tapLetter(a, 'N'); // nothing there, so the next one
+        assertTrue(topName(a).startsWith("Zoo"));
+    }
+    /** The reel where the list stops fading. */
+    private static String topName(Activity a) {
+        ListView list = a.findViewById(R.id.list);
+        return text(list.getChildAt(list.pointToPosition(1, list.getVerticalFadingEdgeLength() + 1) - list.getFirstVisiblePosition()), R.id.name);
+    }
+
+    @Test public void theOrderByNameSurvivesTurningThePhoneAndASearch() {
+        save("Travel", "Apples"); save("Travel", "Zoo"); save("Travel", "Momos");
+        ActivityController<GroupActivity> screen = Robolectric.buildActivity(GroupActivity.class, new Intent().putExtra(GroupActivity.GROUP, "Travel")).setup();
+        settle();
+        assertEquals(View.GONE, screen.get().findViewById(R.id.byName).getVisibility());
+        tapLetter(screen.get(), 'Z');
+        screen.recreate();
+        settle();
+        EditText search = screen.get().findViewById(R.id.search);
+        search.setText("o");
+        settle();
+        assertEquals(Arrays.asList("Momos", "Zoo"), names(screen.get()));
+        assertEquals(View.GONE, screen.get().findViewById(R.id.letters).getVisibility());
+        search.setText("");
+        settle();
+        assertEquals(Arrays.asList("Apples", "Momos", "Zoo"), names(screen.get()));
+        assertEquals(View.VISIBLE, screen.get().findViewById(R.id.byName).getVisibility());
+    }
+
+    @Test public void deletingTheLastReelByNameLeadsBackToTheStart() {
+        Reel r = save("Travel", "Apples");
+        ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
+        settle();
+        tapLetter(screen.get(), 'A');
+        store.delete(store.byId(r.id));
+        screen.pause().resume();
+        settle();
+        assertEquals(View.GONE, screen.get().findViewById(R.id.letters).getVisibility());
+        assertEquals(View.VISIBLE, screen.get().findViewById(R.id.firstReel).getVisibility());
+        save("Travel", "Zoo");
+        screen.pause().resume();
+        settle();
+        assertEquals(View.VISIBLE, screen.get().findViewById(R.id.mosaic).getVisibility());
     }
 
     @Test public void tilesFollowTheLibrary() {

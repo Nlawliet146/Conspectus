@@ -14,7 +14,10 @@ import app.conspectus.R;
 import app.conspectus.tutorial.Practice.Group;
 import app.conspectus.tutorial.Practice.Reel;
 import app.conspectus.ui.GroupColors;
+import app.conspectus.ui.LetterBar;
+import app.conspectus.ui.Letters;
 import app.conspectus.ui.Ui;
+import java.util.Comparator;
 import java.util.List;
 
 /** Fills the app's own layouts with practice reels, so that the lessons look like the app. */
@@ -30,6 +33,7 @@ final class PracticeScreens {
             case SHARE: shareMenu(stage, R.layout.practice_share); break;
             case SHARE_TO_APP: shareMenu(stage, R.layout.practice_share_to_app); break;
             case HOME: home(step.practice, stage); break;
+            case BY_NAME: byName(step.practice, stage); break;
             case RESULTS: results(step.practice, stage); break;
             case GROUP: group(step.practice, stage); break;
             case EDIT: edit(step.practice, stage); break;
@@ -61,6 +65,28 @@ final class PracticeScreens {
         text(more, R.id.line, R.string.all_groups);
         mosaic.addView(more);
         cards(practice, practice.reels().subList(0, HOME_REELS), false, page);
+        letters(practice.reels(), stage);
+    }
+
+    private void byName(Practice practice, ViewGroup stage) {
+        LinearLayout page = homePage(stage);
+        View top = inflate(R.layout.home_top, page);
+        top.findViewById(R.id.banner).setVisibility(View.GONE);
+        top.findViewById(R.id.mosaic).setVisibility(View.GONE);
+        text(top, R.id.heading, R.string.by_name);
+        top.findViewById(R.id.newestFirst).setVisibility(View.VISIBLE);
+        List<Reel> reels = practice.reels();
+        reels.sort(Comparator.comparing(r -> activity.getString(r.name)));
+        cards(practice, reels, false, page);
+        letters(reels, stage);
+    }
+
+    private void letters(List<Reel> reels, ViewGroup stage) {
+        boolean[] present = new boolean[Letters.COUNT];
+        for (Reel r : reels) present[Letters.of(activity.getString(r.name))] = true;
+        LetterBar bar = stage.findViewById(R.id.letters);
+        bar.show(present);
+        bar.setVisibility(View.VISIBLE);
     }
 
     private void results(Practice practice, ViewGroup stage) {
@@ -94,6 +120,7 @@ final class PracticeScreens {
         ((TextView) page.findViewById(R.id.search)).setHint(activity.getString(R.string.search_in, activity.getString(Group.TRAVEL.name)));
         page.findViewById(R.id.empty).setVisibility(View.GONE);
         cards(practice, reels, true, pageInsteadOf(page.findViewById(R.id.list)));
+        letters(reels, stage);
     }
 
     private LinearLayout pageInsteadOf(View list) {

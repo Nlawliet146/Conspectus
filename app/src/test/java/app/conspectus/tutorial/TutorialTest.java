@@ -17,6 +17,7 @@ import app.conspectus.R;
 import app.conspectus.backup.Backup;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.SettingsActivity;
+import app.conspectus.ui.LetterBarTest;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -41,6 +42,7 @@ public class TutorialTest {
         View spotlight = a.findViewById(R.id.spotlight), next = a.findViewById(R.id.next);
         if (next.getVisibility() == View.VISIBLE) next.performClick();
         else if (spotlight.isClickable()) spotlight.performClick();
+        else if (a.getString(R.string.lesson_letters_1).equals(text(a, R.id.lessonText))) LetterBarTest.tap(a.findViewById(R.id.letters), 'S');
         else ((EditText) a.findViewById(R.id.search)).setText("Snow ");
         shadowOf(Looper.getMainLooper()).idle();
     }
@@ -76,6 +78,15 @@ public class TutorialTest {
         assertEquals(savedBefore, SqliteReels.get(a).find(null, "").size());
         // Practice groups must not use up the colours of real ones.
         assertTrue(a.getSharedPreferences("group_colors", 0).getAll().isEmpty());
+    }
+
+    @Test public void onlyTheLetterThatIsAskedForGoesOn() {
+        LessonActivity a = play(Topic.LETTERS, false);
+        LetterBarTest.tap(a.findViewById(R.id.letters), 'C');
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(a.getString(R.string.lesson_letters_1), text(a, R.id.lessonText));
+        obey(a);
+        assertEquals(a.getString(R.string.lesson_letters_2), text(a, R.id.lessonText));
     }
 
     @Test public void skipGoesToTheNextTopicAndCloseLeaves() {

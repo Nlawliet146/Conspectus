@@ -19,7 +19,6 @@ import app.conspectus.lookup.DuplicateNotice;
 import app.conspectus.lookup.LookupJob;
 import app.conspectus.lookup.ReelInbox;
 import app.conspectus.reels.GroupSummary;
-import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.ReelFiler;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.settings.AiSettings;
@@ -41,6 +40,7 @@ public final class MainActivity extends Activity {
     private final BackupActions backup = new BackupActions(this, this::refresh);
     private SqliteReels store;
     private LimitBox limitBox;
+    private NameIndex index;
     private EditText link, search;
     private TextView linkMessage;
     private MosaicLayout mosaic;
@@ -51,13 +51,13 @@ public final class MainActivity extends Activity {
     /** What the library holds for this screen at one moment. */
     private static final class Found {
         final String words;
-        final List<ListedReel> reels;
-        final List<GroupSummary> groups; // null while searching, when they are not shown
+        final ReelOrder order;
+        final List<GroupSummary> groups; // null while searching or going by name, when they are not shown
         final boolean damaged;
-        Found(SqliteReels store, String words) {
+        Found(SqliteReels store, String words, boolean byName) {
             this.words = words;
-            reels = store.find(null, words);
-            groups = words.isEmpty() ? GroupTiles.arrange(store.groups()) : null;
+            order = NameIndex.arrange(store.find(null, words), byName);
+            groups = words.isEmpty() && !byName ? GroupTiles.arrange(store.groups()) : null;
             damaged = store.damaged(); // found by reading, so last
         }
     }
@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = SqliteReels.get(this);
-        read(""); // while the screen is still being built
+        read("", false); // while the screen is still being built
         setContentView(R.layout.home);
         Ui.prepare(this);
         limitBox = new LimitBox(this);
@@ -74,6 +74,7 @@ public final class MainActivity extends Activity {
         link = top.findViewById(R.id.link); search = top.findViewById(R.id.search);
         linkMessage = top.findViewById(R.id.linkMessage);
         mosaic = top.findViewById(R.id.mosaic);
+        index = new NameIndex(this, state, this::refresh);
         // In the middle it would run into Settings.
         if (Ui.largeText(this)) ((FrameLayout.LayoutParams) findViewById(R.id.appName).getLayoutParams()).gravity = Gravity.START | Gravity.CENTER_VERTICAL;
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -92,6 +93,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString(LINK, link.getText().toString()); out.putString(SEARCH, search.getText().toString());
+        index.save(out);
         if (linkMessage.getVisibility() == View.VISIBLE && !working) out.putString(MESSAGE, linkMessage.getText().toString());
     }
 
@@ -128,7 +130,7 @@ public final class MainActivity extends Activity {
         if (opened) refresh(); // the first time, onCreate has asked already
         opened = true;
         String missed = DuplicateNotice.takeMissed(this);
-        if (missed != null) tell(missed);
+        if (missed != null) { if (index.on()) index.leave(); tell(missed); } // going by name hides the message
         limitBox.update();
         showNotice();
         background.run(() -> { if (store.lookupDue()) LookupJob.start(getApplicationContext()); });
@@ -139,7 +141,7 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) { backup.picked(request, result, data); }
 
     @Override public void onBackPressed() {
-        if (search.length() > 0) search.setText(""); else super.onBackPressed();
+        if (search.length() > 0) search.setText(""); else if (index.on()) index.leave(); else super.onBackPressed();
     }
 
     /** Without this line, only Settings would tell that the key or the backup needs the user. */
@@ -164,21 +166,26 @@ public final class MainActivity extends Activity {
 
     private void tell(String message) { working = false; linkMessage.setText(message); linkMessage.setVisibility(View.VISIBLE); }
 
-    private void refresh() { read(search.getText().toString().trim()); }
-    private void read(String words) { background.latest(() -> new Found(store, words), this::show); }
+    private void refresh() {
+        String words = search.getText().toString().trim();
+        read(words, index.on() && words.isEmpty());
+    }
+    private void read(String words, boolean byName) { background.latest(() -> new Found(store, words, byName), this::show); }
 
     private void show(Found f) {
-        boolean searching = !f.words.isEmpty(), nothing = f.reels.isEmpty(), nothingSaved = nothing && !searching, nothingFound = nothing && searching;
-        cards.show(f.reels);
-        // While searching, the results get the room.
-        show(R.id.banner, !searching);
+        boolean searching = !f.words.isEmpty(), nothing = f.order.reels.isEmpty(), nothingSaved = nothing && !searching, nothingFound = nothing && searching;
+        boolean byName = f.order.byName && !nothing, groups = f.groups != null && !nothing;
+        cards.show(f.order.reels);
+        index.show(f.order, searching);
+        // While searching or going by name, the list gets the room.
+        show(R.id.banner, !searching && !byName);
         show(R.id.search, !nothingSaved);
-        show(R.id.mosaic, !searching && !nothingSaved);
+        show(R.id.mosaic, groups);
         show(R.id.heading, !nothing);
         show(R.id.firstReel, nothingSaved);
         show(R.id.empty, nothingFound);
-        ((TextView) findViewById(R.id.heading)).setText(searching ? R.string.found : R.string.just_saved);
-        if (!searching && !nothingSaved && !f.groups.equals(shownGroups)) showGroups(f.groups);
+        ((TextView) findViewById(R.id.heading)).setText(searching ? R.string.found : byName ? R.string.by_name : R.string.just_saved);
+        if (groups && !f.groups.equals(shownGroups)) showGroups(f.groups);
         if (!nothingSaved) DuplicateNotice.askToNotify(this);
         if (f.damaged && !toldDamaged) tellDamaged();
     }

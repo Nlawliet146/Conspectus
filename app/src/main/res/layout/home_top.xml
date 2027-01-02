@@ -21,8 +21,7 @@
     <EditText android:id="@+id/search" style="@style/Field" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="8dp"
         android:hint="@string/search_hint" android:inputType="text" android:imeOptions="actionSearch" android:singleLine="true"/>
     <app.conspectus.library.MosaicLayout android:id="@+id/mosaic" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="14dp"/>
-    <TextView android:id="@+id/heading" style="@style/Tall" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="16dp" android:layout_marginBottom="10dp"
-        android:textColor="@color/muted" android:accessibilityHeading="true"/>
+    <include layout="@layout/list_heading"/>
     <include layout="@layout/first_reel"/>
     <include layout="@layout/empty" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>
