@@ -125,6 +125,10 @@
         <item name="android:textColor">@color/ink</item>
         <item name="android:textColorHint">@color/muted</item>
     </style>
+    <!-- The database refuses to look for far longer words. -->
+    <style name="Field.Search">
+        <item name="android:maxLength">2000</item>
+    </style>
     <!-- Scrolls by itself and fades at its edges. -->
     <style name="CardList">
         <item name="android:layout_width">match_parent</item>

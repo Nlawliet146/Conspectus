@@ -225,6 +225,14 @@ public class HomeScreenTest {
         assertEquals(View.VISIBLE, screen.get().findViewById(R.id.mosaic).getVisibility());
     }
 
+    @Test public void aHugeWordInSearchFindsNothingAndBreaksNothing() {
+        save("Travel", "Shimla");
+        MainActivity a = home();
+        ((EditText) a.findViewById(R.id.search)).setText(new String(new char[60_000]).replace('\0', 'a'));
+        settle();
+        assertEquals(View.VISIBLE, a.findViewById(R.id.empty).getVisibility());
+    }
+
     @Test public void tilesFollowTheLibrary() {
         save("Travel", "Shimla"); save("Food", "Momos"); save("Tech", "Excel");
         ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
