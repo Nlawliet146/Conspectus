@@ -190,6 +190,20 @@ public class SqliteReelsTest {
         assertNull(store.byId(a.id).url);
         assertEquals("it still opens as itself", a.id, store.byIdOrJoined(a.id).id);
     }
+    @Test public void entriesThatTookEachOtherInCanBothBeDeleted() {
+        Reel a = entry(SHARED, "Hills", "First", "", "", 5, 50), b = entry(REEL, "Hills", "Second", "", "", 9, 60);
+        a.video = "a.mp4"; b.video = "b.mp4";
+        store.save(a); store.save(b);
+        store.linkFound(a.id, REEL);
+        a = store.byId(a.id);
+        a.url = SHARED; a.editedAt = 70;
+        store.save(a);
+        assertEquals(a.id, store.linkFound(a.id, REEL).id);
+        store.delete(a);
+        store.delete(b);
+        assertNull(store.byIdOrJoined(a.id));
+        assertNull(store.byIdOrJoined(b.id));
+    }
     @Test public void deletingAnEntryThatWasJoinedLeavesTheOtherWhole() {
         Reel a = entry(SHARED, "Hills", "First", "", "", 5, 0), b = entry(REEL, "Hills", "Second", "", "", 9, 60);
         a.video = "a.mp4";

@@ -154,6 +154,7 @@ public final class SqliteReels extends SQLiteOpenHelper implements ReelRepositor
         } finally { db.endTransaction(); }
         if (left.id != id) joinedInto.put(id, left.id);
         else if (other != null && other.id != id) joinedInto.put(other.id, id);
+        joinedInto.remove(left.id); // or two entries that took each other in would lead to one another for ever
         for (String picture : unused) deleteFiles(null, picture);
         changed.run();
         return left;
