@@ -19,6 +19,7 @@ import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.ai.AnalystException;
 import app.conspectus.capture.SaveActivity;
+import app.conspectus.lookup.DuplicateNotice;
 import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.Reel;
 import app.conspectus.reels.SqliteReels;
@@ -169,6 +170,34 @@ public class HomeScreenTest {
         settle();
         ListView list = screen.get().findViewById(R.id.list);
         assertEquals(1, list.getAdapter().getCount() - list.getHeaderViewsCount());
+    }
+
+    @Test public void aVeryLongNameDoesNotFillTheScreenWithTheMessage() {
+        Reel r = save("Travel", new String(new char[Reel.MAX_NAME]).replace('\0', 'a'));
+        assertTrue(DuplicateNotice.text(RuntimeEnvironment.getApplication(), r).length() < 110);
+        assertTrue(DuplicateNotice.text(RuntimeEnvironment.getApplication(), save("Travel", "Shimla Trip")).endsWith("Shimla Trip"));
+    }
+
+    @Test public void aMessageSurvivesTurningThePhone() {
+        ActivityController<MainActivity> screen = Robolectric.buildActivity(MainActivity.class).setup();
+        ((EditText) screen.get().findViewById(R.id.link)).setText("hello");
+        screen.get().findViewById(R.id.saveLink).performClick();
+        screen.recreate();
+        TextView message = screen.get().findViewById(R.id.linkMessage);
+        assertEquals(View.VISIBLE, message.getVisibility());
+        assertEquals(screen.get().getString(R.string.bad_link), message.getText().toString());
+    }
+
+    @Test public void aHalfTypedGroupNameSurvivesTurningThePhone() {
+        ActivityController<GroupActivity> screen = Robolectric.buildActivity(GroupActivity.class, new Intent().putExtra(GroupActivity.GROUP, "Travel")).setup();
+        screen.get().findViewById(R.id.action).performClick();
+        Dialog first = ShadowDialog.getLatestDialog();
+        ((EditText) first.getCurrentFocus()).setText("Trips in");
+        screen.recreate();
+        Dialog second = ShadowDialog.getLatestDialog();
+        assertFalse(first.isShowing());
+        assertTrue(second != first && second.isShowing());
+        assertEquals("Trips in", ((EditText) second.getCurrentFocus()).getText().toString());
     }
 
     @Test @Config(qualifiers = "w640dp-h360dp-land") public void shortScreenScrollsAsAWhole() {

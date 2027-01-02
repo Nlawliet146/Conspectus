@@ -12,16 +12,22 @@ import android.os.Build;
 import app.conspectus.ConspectusApp;
 import app.conspectus.R;
 import app.conspectus.reels.Reel;
+import app.conspectus.sorting.GroupNames;
 
 /** Says once that a reel was already saved: as a notification, or in the app when that is open or may not notify. */
 public final class DuplicateNotice {
     private static final String CHANNEL = "already_saved", PREFS = "duplicates", MISSED = "missed", ASKED = "asked";
+    /** A longer name would push the reels off the home screen. */
+    private static final int MAX_NAME = 60;
     private static final int ID = 2; // the AI limit has 1
     private DuplicateNotice() {}
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
-    public static String text(Context c, Reel r) { return c.getString(R.string.already_saved, r.group, r.name); }
+    public static String text(Context c, Reel r) {
+        String name = GroupNames.cut(r.name, MAX_NAME);
+        return c.getString(R.string.already_saved, r.group, name.length() < r.name.length() ? name.trim() + "…" : name);
+    }
 
     /** @return false when there is no notification, because the app is open or may not notify. Then the caller has to say it. */
     public static boolean post(Context c, Reel r) {

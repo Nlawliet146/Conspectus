@@ -20,12 +20,11 @@ public final class FlowLayout extends ViewGroup {
 
     private int place(int width, boolean layout) {
         int x = 0, y = 0, row = 0;
-        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         for (int i = 0; i < getChildCount(); i++) {
             View v = getChildAt(i);
             int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
             if (x > 0 && x + w > width) { x = 0; y += row + gap; row = 0; }
-            if (layout) { int left = rtl ? width - x - w : x; v.layout(left, y, left + w, y + h); }
+            if (layout) v.layout(x, y, x + w, y + h);
             x += w + gap;
             row = Math.max(row, h);
         }

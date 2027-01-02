@@ -1,5 +1,6 @@
 package app.conspectus.sorting;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -23,6 +24,12 @@ public final class Sorter {
     private static final Pattern HASHTAG = Pattern.compile("#([\\p{L}\\p{M}\\p{N}_]+)");
     private static final Pattern LINK = Pattern.compile("https?://\\S+"), ACCOUNT = Pattern.compile("@[\\w.]+"), APOSTROPHE = Pattern.compile("(?<=\\p{L})['\u2019](?=\\p{L})"),
         SRI_LANKA = Pattern.compile("\\bsri lanka\\b"), ROAD_TRIP = Pattern.compile("\\broad trip\\b"), BETWEEN_WORDS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
+    /** Everyday phrases whose words would point to a topic that they have nothing to do with. */
+    private static final Pattern PHRASE = Pattern.compile("\\b(?:running late|run your own race|of course|sweet dreams|(?:price|prices|fee|fees) (?:hike|hiked)|(?:for|dm) credits?)\\b");
+    /** Someone's own year: "2026 recap", "2026 in one minute". */
+    private static final Pattern YEAR_BACK = Pattern.compile("20\\d\\d ?(?:in )?(?:recap|rewind|dump|one minute|review)\\b|\\byear in review\\b|\\bphoto dump\\b"), YEAR = Pattern.compile("20\\d\\d");
+    /** Captions in "fancy fonts" use signs made for mathematics, and full-width letters, which no word list or search would know. */
+    private static final Pattern STYLED = Pattern.compile("[\\x{1D400}-\\x{1D7FF}\\uFF01-\\uFF5E]+");
     private static final int MIN_PLACE_START = 5, LONGEST_PLACE = longest(Groups.PLACES), LONGEST_WORD = longest(Groups.WORD_GROUP.keySet());
     private Sorter() {}
 
@@ -35,17 +42,19 @@ public final class Sorter {
     }
 
     /** @param learned word -> (group -> times the user filed that word there) */
-    public static Guess guess(String text, Map<String, Map<String, Integer>> learned, GroupNames groups) {
+    public static Guess guess(String styled, Map<String, Map<String, Integer>> learned, GroupNames groups) {
+        String text = plainLetters(styled);
         List<String> words = words(text);
         Map<String, Integer> score = new HashMap<String, Integer>();
-        boolean place = false;
+        boolean place = false, personal = YEAR_BACK.matcher(text.toLowerCase(Locale.ROOT)).find();
         // Hashtags are often stuffed with popular words, so what the caption says counts for more.
-        Set<String> spoken = new HashSet<String>(words(text == null ? "" : HASHTAG.matcher(text).replaceAll(" ")));
-        for (String w : new HashSet<String>(words)) {
+        Set<String> spoken = new HashSet<String>(topicWords(HASHTAG.matcher(text).replaceAll(" ")));
+        for (String w : new HashSet<String>(topicWords(text))) {
             boolean heard = spoken.contains(w);
             if (Groups.PLACES.contains(w)) { place = true; add(score, "Travel", heard ? PLACE_SCORE : HASHTAG_SCORE); }
             String g = Groups.WORD_GROUP.get(w);
-            if (g != null) add(score, g, heard ? GROUP_WORD_SCORE : HASHTAG_SCORE);
+            if (Groups.PERSONAL.equals(g)) personal = true;
+            else if (g != null) add(score, g, heard ? GROUP_WORD_SCORE : HASHTAG_SCORE);
             // One moved reel must not turn every "dance" reel into travel, so known words take two corrections.
             Map<String, Integer> votes = learned == null ? null : learned.get(w);
             if (votes != null) for (Map.Entry<String, Integer> v : votes.entrySet())
@@ -64,12 +73,20 @@ public final class Sorter {
         List<String> names = new ArrayList<String>(score.keySet());
         Collections.sort(names);
         for (String g : names) if (score.get(g) > top) { top = score.get(g); best = g; }
+        if (top == 0 && personal) best = Groups.PERSONAL;
         List<String> signals = signals(words, best);
         // A caption is long and chatty, so name it by its key words, not by how it starts.
         boolean caption = words.size() > CAPTION_WORDS && signals.size() >= 2;
         String headline = headline(text);
-        String name = !headline.isEmpty() ? headline : caption ? title(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size()))) : name(words, best, place);
+        String name = !headline.isEmpty() ? headline : caption ? title(captionName(words, signals)) : name(words, best, place);
         return new Guess(best.equals(Groups.UNSORTED) ? best : groups.ofTopic(best), name, tags(text, signals));
+    }
+
+    /** A year is what sets one look back apart from the next, so it is never left out. */
+    private static List<String> captionName(List<String> words, List<String> signals) {
+        List<String> out = new ArrayList<String>(signals.subList(0, Math.min(CAPTION_NAME_WORDS, signals.size())));
+        for (String w : words) if (YEAR.matcher(w).matches()) { out.add(0, w); break; }
+        return out;
     }
 
     /** Words learned for "Fashion" count together with the phone's own words for Style. */
@@ -168,6 +185,17 @@ public final class Sorter {
             else out.appendCodePoint(Character.toTitleCase(first)).append(w.substring(n));
         }
         return out.toString();
+    }
+
+    /** The same without the phrases that mislead about the topic. They may still be in the name. */
+    private static List<String> topicWords(String text) { return words(PHRASE.matcher(text.toLowerCase(Locale.ROOT)).replaceAll(" ")); }
+
+    private static String plainLetters(String text) {
+        if (text == null) return "";
+        Matcher m = STYLED.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) m.appendReplacement(out, Matcher.quoteReplacement(Normalizer.normalize(m.group(), Normalizer.Form.NFKC)));
+        return m.appendTail(out).toString();
     }
 
     /** Lower-case words; hashtags keep their text, links and emoji go. */

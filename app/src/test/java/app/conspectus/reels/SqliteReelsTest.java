@@ -26,6 +26,12 @@ public class SqliteReelsTest {
         return r;
     }
 
+    @Test public void aWholeTextPastedIntoSearchIsNoProblem() {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 2000; i++) text.append("word").append(i).append(' ');
+        assertTrue(store.find(null, text.toString()).isEmpty());
+    }
+
     @Test public void searchFindsWhatTheAiFound() {
         ReelFiler filer = new ReelFiler(store);
         Reel r = filer.share(null, "https://www.instagram.com/reel/Dhaf1qstdEX/", "Reel").reel;

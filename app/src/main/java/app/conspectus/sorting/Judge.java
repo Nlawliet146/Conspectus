@@ -17,7 +17,9 @@ public final class Judge {
         String topic = Groups.ofThings(things), seen = topic == null ? null : groups.ofTopic(topic);
         boolean spam = SpamCheck.suspicious(caption), meme = MEME.matcher(coverText).find();
 
-        if (written.sorted()) {
+        // "2026 in review" on the cover does not contradict a caption that says what the review is about.
+        boolean onlyLooksBack = said.sorted() && written.group.equals(groups.ofTopic(Groups.PERSONAL));
+        if (written.sorted() && !onlyLooksBack) {
             // Only the cover helps, or the cover contradicts the caption: the cover is harder to fake, but not certain.
             if (!said.sorted() || !said.group.equals(written.group)) return new Verdict(written, true);
             return new Verdict(said, false);

@@ -28,6 +28,7 @@ public final class GroupsActivity extends Activity {
     private final Background background = new Background();
     private SqliteReels store;
     private EditText search;
+    private GroupNameDialog naming;
     private List<GroupSummary> all = new ArrayList<>(), groups = all; // groups: those that match the search
 
     @Override protected void onCreate(Bundle state) {
@@ -39,11 +40,15 @@ public final class GroupsActivity extends Activity {
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextChange(this::filter));
         ((GridView) findViewById(R.id.grid)).setAdapter(tiles);
+        naming = GroupNameDialog.toAdd(this, this::addGroup);
+        naming.restore(state);
     }
+
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); naming.save(out); }
 
     @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
-    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); }
+    @Override protected void onDestroy() { super.onDestroy(); background.cancel(); naming.close(); }
 
     private void refresh() { background.latest(() -> GroupTiles.arrange(store.groups()), found -> { all = found; filter(); }); }
 
@@ -72,7 +77,7 @@ public final class GroupsActivity extends Activity {
             }
             if (i < groups.size()) { GroupTiles.show(GroupsActivity.this, v, groups.get(i), false); return v; }
             GroupTiles.showPlain(v, R.drawable.new_tile, "+ " + getString(R.string.new_group), "");
-            v.setOnClickListener(b -> GroupNameDialog.add(GroupsActivity.this, GroupsActivity.this::addGroup));
+            v.setOnClickListener(b -> naming.show());
             return v;
         }
     }

@@ -28,6 +28,10 @@ public class JudgeTest {
         decides("Food | Butter Chicken Recipe | check", "Snow in Shimla", "Butter chicken recipe");
         decides("Travel | Snow Shimla Trip | check", "Snow in Shimla", "", "Food", "Cuisine");
     }
+    @Test public void aLookBackGoesByTheSubjectInTheCaption() {
+        decides("News | 2026 Elections Verdicts", "Everything that happened in 2026: elections, floods, the World Cup and the biggest court verdicts.", "2026 YEAR IN REVIEW");
+        decides("Life | 2026 Recap | check", "Thank you for every sunrise", "2026 recap");
+    }
     @Test public void spamNeverPicksTheGroup() {
         decides("To sort |  | check", SPAM, "");
         decides("Fitness | Abs Workout Beginners | check", SPAM, "Abs workout for beginners");

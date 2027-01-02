@@ -36,7 +36,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     /** Shorter screens than this one scroll as a whole. Larger text needs a taller screen. */
     private static final int PINNED_FROM_DP = 740;
-    private static final String LINK = "link", SEARCH = "search";
+    private static final String LINK = "link", SEARCH = "search", MESSAGE = "message";
     private final ReelCards cards = new ReelCards(this, false);
     private final BackupActions backup = new BackupActions(this, this::refresh);
     private SqliteReels store;
@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
     private MosaicLayout mosaic;
     private final Background background = new Background();
     private List<GroupSummary> shownGroups; // null before the first time
-    private boolean toldDamaged, opened;
+    private boolean toldDamaged, opened, working; // working: the message is about something still going on
 
     /** What the library holds for this screen at one moment. */
     private static final class Found {
@@ -92,6 +92,14 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString(LINK, link.getText().toString()); out.putString(SEARCH, search.getText().toString());
+        if (linkMessage.getVisibility() == View.VISIBLE && !working) out.putString(MESSAGE, linkMessage.getText().toString());
+    }
+
+    /** Last, because filling in the boxes hides the message. */
+    @Override protected void onRestoreInstanceState(Bundle state) {
+        super.onRestoreInstanceState(state);
+        String message = state.getString(MESSAGE);
+        if (message != null) tell(message);
     }
 
     /** Shown at every start until it is settled, because automatic backups wait for it. */
@@ -150,11 +158,11 @@ public final class MainActivity extends Activity {
         switch (s.outcome) {
             case NOT_A_REEL: tell(getString(R.string.bad_link)); return;
             case ALREADY_SAVED: link.setText(""); tell(DuplicateNotice.text(this, s.reel)); return;
-            default: link.setText(""); tell(getString(s.reel.linkUnknown() ? R.string.checking_link : R.string.naming)); refresh();
+            default: link.setText(""); tell(getString(s.reel.linkUnknown() ? R.string.checking_link : R.string.naming)); working = true; refresh();
         }
     }
 
-    private void tell(String message) { linkMessage.setText(message); linkMessage.setVisibility(View.VISIBLE); }
+    private void tell(String message) { working = false; linkMessage.setText(message); linkMessage.setVisibility(View.VISIBLE); }
 
     private void refresh() { read(search.getText().toString().trim()); }
     private void read(String words) { background.latest(() -> new Found(store, words), this::show); }

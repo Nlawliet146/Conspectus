@@ -16,6 +16,9 @@ public final class Groups {
     /** Where a reel waits when nothing says what it is about. */
     public static final String UNSORTED = "To sort";
 
+    /** For looks back and personal moments. Any clearer topic wins, as a recap of films belongs with the films. */
+    static final String PERSONAL = "Life";
+
     /** Too broad to help in a name or a tag when the group already says it. */
     static final Set<String> GENERIC = set("travel traveling travelling traveller traveler food foodie fitness fashion style tech money music motivation motivational funny meme memes app apps learn learning home eat eating");
 
@@ -34,25 +37,34 @@ public final class Groups {
         topic("Meme", "meme memes dankmemes memepage dank shitpost");
         topic("Anime", "anime manga otaku naruto boruto luffy onepiece zoro goku dragonball demonslayer tanjiro jujutsu jujutsukaisen gojo sasuke itachi attackontitan deathnote ghibli cosplay animeedit crunchyroll cartoon cartoons animation doraemon shinchan pokemon pikachu saitama onepunchman garou baki jojo chainsawman denji アニメ 漫画");
         topic("Movies", "movie movies film films cinema bollywood hollywood tollywood netflix webseries trailer actor actress marvel mcu avengers dceu starwars harrypotter");
-        topic("Gaming", "gaming gamer gamers gameplay bgmi pubg freefire minecraft valorant gta playstation ps5 xbox fortnite esports");
+        topic("Gaming", "gaming gamer gamers gameplay bgmi chess pubg freefire minecraft valorant gta playstation ps5 xbox fortnite esports");
         topic("Cars", "car cars bike bikes supercar supercars motorcycle motorbike superbike bmw audi mercedes porsche ferrari lamborghini thar mustang jdm");
         topic("Sports", "cricket football kohli dhoni messi ronaldo ipl fifa worldcup basketball badminton tennis kabaddi boxing ufc wwe olympics");
         topic("Pets", "cat cats dog dogs puppy puppies kitten kittens pet pets doggo");
-        topic("Art", "art artist drawing sketch painting calligraphy illustration tattoo");
-        topic("Travel", "trip travel traveling travelling traveller traveler tour tourist trek trekking hike hiking itinerary hotel hotels stay resort hostel homestay camping camp roadtrip vacation holiday holidays honeymoon flight flights airport visa passport backpacking beach beaches waterfall mountain mountains pahad snowfall island sightseeing ghumne yatra train temple fort safari tunnel traffic roads bridge");
-        topic("Food", "food foodie recipe recipes cook cooking bake baking cafe restaurant restaurants dhaba biryani paneer pizza burger momos momo dosa chaat maggi cake dessert breakfast lunch dinner snack snacks chicken curry noodles pasta chai tea coffee thali khana eat eating spicy sweet mithai kitchen airfryer dish chutney sandwich salad smoothie");
+        topic("Art", "art artist drawing sketch painting calligraphy illustration tattoo photography portrait portraits");
+        topic("Travel", "trip travel traveling travelling traveller traveler tour tourist trek trekking hike hiking itinerary hotel hotels resort hostel homestay camping camp roadtrip vacation holiday holidays honeymoon flight flights airport visa passport backpacking beach beaches waterfall mountain mountains pahad snowfall island sightseeing ghumne yatra train temple fort safari tunnel traffic roads bridge यात्रा शिमला मनाली गोवा हिमाचल कश्मीर लद्दाख");
+        topic("Food", "food foodie recipe recipes cook cooking bake baking cafe restaurant restaurants dhaba biryani paneer pizza burger momos momo dosa chaat maggi cake dessert breakfast lunch dinner snack snacks chicken curry noodles pasta chai tea coffee thali khana eat eating spicy sweet mithai kitchen airfryer dish chutney sandwich salad smoothie crispy soup brownies homemade vada रेसिपी पनीर मसाला खाना");
         topic("Fitness", "fitness gym workout workouts exercise exercises abs cardio yoga pushup pushups pullups squat squats deadlift muscle protein weightloss fat diet running run marathon stretching stretch kasrat bulking cutting biceps chest posture pilates calories");
         topic("Style", "fashion style outfit outfits dress saree lehenga kurta shirt sneakers shoes jeans makeup skincare skin hair hairstyle haircut beard mehndi nails lipstick serum sunscreen perfume jewellery jewelry grooming thrift");
         topic("Tech", "tech ai chatgpt claude gemini coding code programming python java javascript android iphone app apps website websites laptop phone gadget gadgets software developer excel shortcut shortcuts prompt prompts robot pc camera");
         topic("Money", "money finance invest investing investment stock stocks sip mutual fund funds trading crypto bitcoin tax saving savings salary budget loan credit business startup income sidehustle freelancing realestate paisa insurance");
-        topic("Learning", "learn learning study studying exam exams upsc jee neet english vocabulary grammar history science math maths book books course courses facts fact career interview resume college university lecture tutorial psychology language");
-        topic("Home", "house decor interior room bedroom diy furniture garden gardening plants plant cleaning organize organizing storage craft crafts balcony lamp paint");
-        topic("Music", "music song songs singing singer guitar piano dance dancing choreography cover lyrics concert rap beat gaana bhajan dj");
+        topic("Learning", "learn learning study studying exam exams upsc jee neet english vocabulary grammar history science math maths book books course courses facts fact career interview resume college university lecture tutorial psychology language nasa planet galaxy");
+        topic("Home", "house decor interior room bedroom diy furniture garden gardening plants plant cleaning organize organizing storage craft crafts balcony lamp paint plumber leaking");
+        topic("Music", "music song songs singing singer guitar piano dance dancing choreography cover lyrics spotify concert rap beat gaana bhajan dj");
         topic("Funny", "funny comedy joke jokes prank standup hilarious lol roast mazak");
+        topic("Relationships", "relationship relationships breakup heartbreak heartbroken partner dating boundaries situationship lonely loneliness friendship healing pyaar pyar mohabbat shayari प्यार दिल मोहब्बत");
+        topic("Health", "health mentalhealth anxiety depression therapy therapist doctor doctors dengue fever symptoms disease diabetes vitamin vitamins medicine vinegar detox cpr");
+        topic("News", "election elections petrol diesel parliament verdict verdicts headlines");
+        topic("Jobs", "job jobs hiring vacancy vacancies recruitment freshers internship");
+        topic("Parenting", "parenting baby babies toddler toddlers newborn pregnancy tantrum tantrums");
+        topic("Wedding", "wedding bride groom haldi sangeet shaadi engagement");
+        topic("Spiritual", "spiritual spirituality bhakti hanuman chalisa aarti krishna ganesha mahadev jagannath puja pooja gurbani zodiac horoscope astrology retrograde rashifal भक्ति हनुमान");
+        topic("Animals", "animal animals wildlife tiger tigers elephant elephants leopard snake snakes");
+        topic(PERSONAL, "photodump throwback grief");
         topic("Motivation", "motivation motivational inspire inspiring inspiration mindset success discipline habits habit quotes quote goals productivity meditation mindfulness");
 
         for (String p : ("atal,rohtang,sissu,keylong,jibhi,tirthan,triund,kufri,chail,kasauli,narkanda,chitkul,kinnaur,lansdowne,chopta,tungnath,mukteshwar,almora,kausani,zanskar,pangong,nubra,sonmarg,gangotri,yamunotri,dwarka,somnath,khajuraho,tirupati,rameswaram,kanyakumari,vagamon,thekkady,ziro,"
-            + "shimla,manali,goa,kashmir,srinagar,gulmarg,pahalgam,leh,ladakh,spiti,kasol,dharamshala,mcleodganj,dalhousie,kullu,himachal,uttarakhand,rishikesh,haridwar,mussoorie,nainital,dehradun,auli,kedarnath,badrinath,jaipur,udaipur,jaisalmer,jodhpur,pushkar,rajasthan,agra,varanasi,lucknow,ayodhya,delhi,gurgaon,noida,mumbai,pune,lonavala,mahabaleshwar,alibaug,bangalore,bengaluru,mysore,mysuru,coorg,hampi,gokarna,chikmagalur,ooty,kodaikanal,chennai,pondicherry,puducherry,hyderabad,kerala,munnar,alleppey,wayanad,kochi,varkala,kolkata,darjeeling,sikkim,gangtok,meghalaya,shillong,cherrapunji,assam,guwahati,kaziranga,tawang,arunachal,nagaland,andaman,lakshadweep,gujarat,ahmedabad,kutch,amritsar,chandigarh,indore,bhopal,odisha,puri,"
+            + "shimla,manali,goa,kashmir,srinagar,gulmarg,pahalgam,leh,ladakh,spiti,kasol,dharamshala,mcleodganj,dalhousie,kullu,himachal,uttarakhand,rishikesh,haridwar,mussoorie,nainital,dehradun,auli,kedarnath,badrinath,jaipur,udaipur,jaisalmer,jodhpur,pushkar,rajasthan,agra,varanasi,lucknow,ayodhya,delhi,gurgaon,noida,mumbai,pune,lonavala,mahabaleshwar,alibaug,bangalore,bengaluru,mysore,mysuru,coorg,hampi,gokarna,chikmagalur,ooty,kodaikanal,chennai,pondicherry,puducherry,hyderabad,kerala,munnar,alleppey,wayanad,kochi,varkala,kolkata,darjeeling,sikkim,gangtok,meghalaya,shillong,cherrapunji,assam,guwahati,kaziranga,tawang,arunachal,nagaland,andaman,lakshadweep,gujarat,ahmedabad,kutch,amritsar,chandigarh,indore,bhopal,odisha,"
             + "india,nepal,kathmandu,pokhara,bhutan,srilanka,maldives,dubai,thailand,bangkok,phuket,krabi,bali,indonesia,vietnam,hanoi,singapore,malaysia,japan,tokyo,kyoto,osaka,korea,seoul,china,turkey,istanbul,cappadocia,georgia,tbilisi,baku,egypt,cairo,kenya,paris,france,london,scotland,switzerland,zurich,interlaken,italy,rome,venice,milan,spain,barcelona,greece,santorini,amsterdam,iceland,norway,germany,berlin,prague,portugal,lisbon,austria,vienna,budapest,europe,york,california,hawaii,canada,toronto,australia,sydney,zealand").split(",")) PLACES.add(p);
     }
 

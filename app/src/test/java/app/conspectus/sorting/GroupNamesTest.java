@@ -6,6 +6,10 @@ import java.util.*;
 import org.junit.Test;
 
 public class GroupNamesTest {
+    @Test public void aLongNameIsNotCutInsideALetter() {
+        String letter = "\uD835\uDCE2", almostFull = new String(new char[GroupNames.MAX_LENGTH - 1]).replace('\0', 'a');
+        assertEquals(GroupNames.MAX_LENGTH - 1, GroupNames.tidy(almostFull + letter).length());
+    }
     private static GroupNames with(String... existing) { return new GroupNames(Arrays.asList(existing), Collections.emptyMap()); }
 
     @Test public void theSameThingGetsOneGroup() {
