@@ -9,7 +9,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.lookup.LookupJob;
-import app.conspectus.reels.ListedReel;
 import app.conspectus.reels.SqliteReels;
 import app.conspectus.sorting.Groups;
 import app.conspectus.ui.Background;
@@ -17,7 +16,6 @@ import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.GroupNameDialog;
 import app.conspectus.ui.TextChange;
 import app.conspectus.ui.Ui;
-import java.util.List;
 
 /** The reels of one group. */
 public final class GroupActivity extends Activity {
@@ -28,6 +26,7 @@ public final class GroupActivity extends Activity {
     private String group;
     private EditText search;
     private GroupNameDialog naming;
+    private NameIndex index;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -38,13 +37,14 @@ public final class GroupActivity extends Activity {
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextChange(this::refresh));
         ((ListView) findViewById(R.id.list)).setAdapter(cards);
+        index = new NameIndex(this, state, this::refresh);
         showName();
         naming = GroupNameDialog.toEdit(this, () -> group, this::rename, this::askDelete);
         showEdit();
         naming.restore(state);
     }
 
-    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); naming.save(out); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); naming.save(out); index.save(out); }
 
     @Override protected void onResume() { super.onResume(); LookupJob.onChange(this::refresh); refresh(); }
     @Override protected void onPause() { super.onPause(); LookupJob.onChange(null); }
@@ -52,14 +52,17 @@ public final class GroupActivity extends Activity {
 
     private void refresh() {
         String words = search.getText().toString().trim(), of = group;
-        background.latest(() -> store.find(of, words), reels -> show(reels, !words.isEmpty()));
+        boolean searching = !words.isEmpty(), byName = index.on() && !searching;
+        background.latest(() -> NameIndex.arrange(store.find(of, words), byName), reels -> show(reels, searching));
     }
 
-    private void show(List<ListedReel> reels, boolean searching) {
-        cards.show(reels);
-        boolean nothing = reels.isEmpty();
+    private void show(ReelOrder order, boolean searching) {
+        cards.show(order.reels);
+        index.show(order, searching);
+        boolean nothing = order.reels.isEmpty();
+        findViewById(R.id.byName).setVisibility(order.byName && !nothing ? View.VISIBLE : View.GONE);
         // The title counts the whole group, not the search results.
-        if (!searching) showCount(reels.size());
+        if (!searching) showCount(order.reels.size());
         findViewById(R.id.empty).setVisibility(nothing ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.emptyTitle)).setText(searching ? R.string.none_title : R.string.no_reels);
         ((TextView) findViewById(R.id.emptyBody)).setText(searching ? R.string.none_body : R.string.group_empty_body);

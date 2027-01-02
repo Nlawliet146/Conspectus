@@ -40,6 +40,12 @@
     <string name="lesson_search_word" translatable="false">snow</string>
     <string name="lesson_search_1">Tap the box and type snow.</string>
     <string name="lesson_search_2">Found by its tag. Names, groups and notes work too.</string>
+    <string name="lesson_letters">Go to a letter</string>
+    <string name="lesson_letters_about">Find a reel by the start of its name</string>
+    <string name="lesson_letters_word" translatable="false">S</string>
+    <string name="lesson_letters_1">Slide along the letters to S, or tap it.</string>
+    <string name="lesson_letters_2">Your reels are in A to Z order now, and a long list goes straight to S. Tap Newest first to go back.</string>
+    <string name="lesson_letters_3">The newest reels are on top again. Each group has these letters too.</string>
     <string name="lesson_open">Open a reel</string>
     <string name="lesson_open_about">Watch it again in Instagram</string>
     <string name="lesson_open_1">Tap the reel, not Edit.</string>

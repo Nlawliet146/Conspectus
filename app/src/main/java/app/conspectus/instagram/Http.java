@@ -23,15 +23,15 @@ public final class Http {
     /** Where this address leads, or null when it leads nowhere else. Nothing is downloaded. */
     static String redirectOf(String url) throws IOException {
         HttpURLConnection c = connect(url);
-        try {
-            c.setRequestMethod("HEAD");
-            c.setInstanceFollowRedirects(false);
-            int status = c.getResponseCode();
-            String to = c.getHeaderField("Location");
-            if (status >= 300 && status < 400 && to != null) return new URL(new URL(url), to).toString();
-            if (status == HttpURLConnection.HTTP_OK || isGone(status)) return null;
-            throw new IOException("HTTP " + status);
-        } finally { c.disconnect(); }
+        c.setRequestMethod("HEAD");
+        c.setInstanceFollowRedirects(false);
+        int status = c.getResponseCode();
+        String to = c.getHeaderField("Location");
+        if (status < 400) c.getInputStream().close(); // leaves the connection open for the caption, which the same server has
+        else c.disconnect();
+        if (status >= 300 && status < 400 && to != null) return new URL(new URL(url), to).toString();
+        if (status == HttpURLConnection.HTTP_OK || isGone(status)) return null;
+        throw new IOException("HTTP " + status);
     }
 
     /** The body, or null when there is nothing at the address. Any other refusal is an error to retry later. */
