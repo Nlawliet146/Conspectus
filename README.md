@@ -138,6 +138,7 @@ The reasons behind the main choices, and their limits:
 7. [How the app stays smooth on slow phones](docs/decisions/0007-smooth-on-slow-phones.md)
 8. [One entry per reel](docs/decisions/0008-one-entry-per-reel.md)
 9. [Summarize a reel only when asked](docs/decisions/0009-summaries-on-request.md)
+10. [Tablets use the same app, upright only](docs/decisions/0010-tablets.md)
 
 ### Look
 

@@ -1,7 +1,9 @@
 package app.conspectus;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import app.conspectus.backup.BackupJob;
 import app.conspectus.capture.ShareActivity;
@@ -20,6 +22,12 @@ public final class ConspectusApp extends Application implements Application.Acti
         registerActivityLifecycleCallbacks(this);
         SqliteReels.get(this).onChange(() -> BackupJob.libraryChanged(this));
         BackupJob.start(this); // a restart of the phone forgets planned jobs
+    }
+
+    /** Tablets show the app upright only, as its owner wants. Phones are not limited. A share or a shared screen ignores this. */
+    @SuppressLint("SourceLockedOrientationActivity")
+    @Override public void onActivityPreCreated(Activity a, Bundle b) {
+        if (!(a instanceof ShareActivity) && a.getResources().getBoolean(R.bool.tablet)) a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
     }
 
     // The share step shows nothing, so the user is still in Instagram.

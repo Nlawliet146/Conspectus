@@ -13,6 +13,7 @@ import android.widget.TextView;
 import app.conspectus.R;
 import app.conspectus.tutorial.Practice.Group;
 import app.conspectus.tutorial.Practice.Reel;
+import app.conspectus.ui.CardRow;
 import app.conspectus.ui.GroupColors;
 import app.conspectus.ui.LetterBar;
 import app.conspectus.ui.Letters;
@@ -191,14 +192,19 @@ final class PracticeScreens {
         rows.setId(R.id.practiceReels);
         rows.setOrientation(LinearLayout.VERTICAL);
         page.addView(rows);
-        for (Reel r : reels) card(practice, r, inGroup, rows);
+        for (int first = 0, columns = CardRow.columns(activity); first < reels.size(); first += columns) {
+            CardRow row = new CardRow(activity);
+            int cards = Math.min(columns, reels.size() - first);
+            for (int c = 0; c < cards; c++) fill(row.getChildAt(c), practice, reels.get(first + c), inGroup);
+            row.use(cards);
+            rows.addView(row);
+        }
     }
 
-    private void card(Practice practice, Reel r, boolean inGroup, ViewGroup rows) {
+    private void fill(View row, Practice practice, Reel r, boolean inGroup) {
         Group g = practice.groupOf(r);
         int tint = activity.getColor(g.tint);
         boolean check = practice.toCheck(r);
-        View row = inflate(R.layout.row, rows);
         View card = row.findViewById(R.id.card);
         card.setMinimumHeight(Ui.dp(activity, inGroup ? GROUP_CARD_DP : CARD_DP));
         card.setBackground(GroupColors.rowOf(activity, activity.getColor(g.fill)));
